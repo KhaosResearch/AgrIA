@@ -387,6 +387,76 @@ async def get_parcel_description(
     )
 
 
+def _send_form_land_uses_sync(
+    form_land_uses: list[dict],
+    lang: str = "es",
+    thread_id: str = "default_session",
+) -> dict:
+    """Inject the farmer's chat-form parcel data into the thread's state.
+
+    Used when the farmer fills in the chat parcel form *without* having loaded a
+    parcel from the parcel finder (e.g. they could not find their parcel). It
+    builds the same ``crop_metadata`` the parcel-description flow produces
+    (eco-scheme payments data derived from the land uses / irrigation / slope
+    values) and stores it in the thread via ``update_state``. The
+    ``cap_application_assist`` node then reads ``crop_metadata`` as usual when
+    the farmer presses "Rellenar solicitud".
+
+    Args:
+        form_land_uses (list[dict]): User values from the chat form, each with
+            ``uso_sigpac``, ``superficie_admisible``, ``coef_regadio`` and
+            ``pendiente_media``.
+        lang (str): Current interface language (`es`/`en`).
+        thread_id (str): Conversation thread id.
+
+    Returns:
+        dict: ``{"injected": bool}`` — whether the data was stored.
+    """
+    if not form_land_uses:
+        return {"injected": False}
+
+    # Reuse the same land-use / query merge the parcel flow uses so the form
+    # values become the source of truth (they override any SIGPAC data).
+    land_uses, query = merge_form_land_uses([], [], form_land_uses)
+    cleaned_land_uses = []
+    for lu in land_uses:
+        lu["uso_sigpac"] = lu.get("uso_sigpac", "").split("-")[0].strip()
+        cleaned_land_uses.append(lu)
+
+    image_context_data = generate_image_context_data("N/A", cleaned_land_uses, query)
+    json_data = get_ecoscheme_payments_data(image_context_data[lang], lang)
+
+    config = {"configurable": {"thread_id": thread_id}}
+    agent_graph.update_state(
+        config,
+        {
+            "crop_metadata": json_data,
+            # A manual form entry invalidates any previous assessment so the
+            # assist does not inject a stale report from another parcel.
+            "assessment_report": None,
+        },
+    )
+    logger.info(
+        "send_form_land_uses: injected crop_metadata for thread",
+        thread_id=thread_id,
+        land_uses=len(cleaned_land_uses),
+    )
+    return {"injected": True}
+
+
+async def send_form_land_uses(
+    form_land_uses: list[dict],
+    lang: str = "es",
+    thread_id: str = "default_session",
+) -> dict:
+    return await asyncio.to_thread(
+        _send_form_land_uses_sync,
+        form_land_uses,
+        lang,
+        thread_id,
+    )
+
+
 def _get_suggestion_for_chat_sync(chat_history: list[Content], lang: str):
     """
     Provides a suggested input for the model's last chat output.

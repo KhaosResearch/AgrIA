@@ -12,6 +12,7 @@ from src.services.chat_service import (
     get_parcel_description,
     get_role_and_content,
     get_suggestion_for_chat,
+    send_form_land_uses,
 )
 
 logger = structlog.get_logger()
@@ -136,6 +137,30 @@ async def get_input_suggestion(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Error getting suggestion:\n")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/send-form-land-uses")
+async def send_form_land_uses_endpoint(
+    form_land_uses: str = Form(...),
+    thread_id: str = Form("default_session"),
+    lang: str = Form("es"),
+):
+    """
+    Injects the farmer's chat-form parcel data into the thread's state.
+
+    Used when the farmer fills in the chat parcel form without having loaded a
+    parcel from the parcel finder. It builds the ``crop_metadata`` from the form
+    values so the "Rellenar solicitud" assist has parcel context to work with.
+    """
+    try:
+        parsed_form_land_uses = json.loads(form_land_uses) if form_land_uses else []
+        response = await send_form_land_uses(
+            parsed_form_land_uses, lang, thread_id
+        )
+        return {"response": response}
+    except Exception as e:
+        logger.error(f"Error sending form land uses:\t{e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
