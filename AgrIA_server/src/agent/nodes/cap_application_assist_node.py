@@ -31,14 +31,38 @@ def cap_application_assist_node(state: AgrIAState, client, model_name: str) -> d
     lang = state.get("lang", "es")
     logger.info("cap_application_assist_node: starting", lang=lang)
 
-    # Load the dedicated assist prompt (language-specific, root fallback).
-    system_instruction = load_prompt_asset("CAP_ASSIST.md", lang)
-
     # The parcel metadata already merges the user's chat-form values (land use,
     # surface, irrigation coefficient and slope) into the SIGPAC data upstream,
     # so it is the single source of truth for the numbers the assist references.
     crop_metadata = state.get("crop_metadata") or {}
     assessment_report = state.get("assessment_report") or ""
+
+    # Guard: the assist needs parcel context. When the farmer triggers it with
+    # an empty thread (no parcel loaded and no form submitted yet) we answer
+    # with a short, deterministic prompt instead of running an empty LLM call.
+    if not crop_metadata and not assessment_report:
+        no_data_message = (
+            "Para poder ayudarte a rellenar tu solicitud de ayudas de "
+            "Ecorregímenes necesito los datos de tu parcela. Rellena el "
+            "formulario de datos de parcela (uso de suelo, superficie, "
+            "regadío y pendiente) y vuelve a pulsar «Rellenar solicitud»."
+            if lang == "es"
+            else "To help you fill in your Eco-scheme aid application I need "
+            "your parcel data. Fill in the parcel data form (land use, "
+            "surface, irrigation and slope) and press «Fill in application» "
+            "again."
+        )
+        logger.info(
+            "cap_application_assist_node: no parcel context available, "
+            "returning deterministic no-data prompt."
+        )
+        return {
+            "messages": [AIMessage(content=no_data_message)],
+            "cap_assist": False,
+        }
+
+    # Load the dedicated assist prompt (language-specific, root fallback).
+    system_instruction = load_prompt_asset("CAP_ASSIST.md", lang)
 
     # Build the dynamic context block from the available state.
     context_parts = []
