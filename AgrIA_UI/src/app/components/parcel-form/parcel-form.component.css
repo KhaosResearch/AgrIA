@@ -1,0 +1,87 @@
+.parcel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.parcel-form-description,
+.parcel-form-empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.parcel-form table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.parcel-form th,
+.parcel-form td {
+  border: 1px solid var(--color-border-light);
+  padding: 0.5rem;
+  text-align: left;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+}
+
+.parcel-form th {
+  background-color: var(--color-surface-header);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.parcel-form .remove-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.table-input {
+  color: var(--color-text-primary);
+  width: 100%;
+  padding: 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-surface-input);
+  font-size: 0.9rem;
+}
+
+.table-input:focus {
+  outline: none;
+  border-color: var(--color-action-success);
+  box-shadow: 0 0 0 2px rgba(var(--color-action-success), 0.2);
+}
+
+.remove-row-button {
+  padding: 0.3rem 0.6rem;
+  border: none;
+  border-radius: var(--radius-default);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background-color: var(--color-action-error);
+  color: white;
+  transition: background-color 0.3s ease;
+}
+
+.remove-row-button:hover {
+  background-color: color-mix(in srgb, var(--color-action-error) 90%, black);
+}
+
+.add-row-button {
+  align-self: flex-start;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: var(--radius-default);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background-color: var(--color-brand-primary);
+  color: white;
+  transition: background-color 0.3s ease;
+}
+
+.add-row-button:hover {
+  background-color: color-mix(in srgb, var(--color-brand-primary) 90%, black);
+}

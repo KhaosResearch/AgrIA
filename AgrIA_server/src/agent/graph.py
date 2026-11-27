@@ -7,6 +7,7 @@ from ..config.llm_client import LLM_MODEL_NAME, client
 from ..models.state_models import INTENT_REGISTRY, AgrIAState
 from .nodes.app_usage_node import app_usage_node
 from .nodes.basic_chat_node import basic_chat_node
+from .nodes.cap_application_assist_node import cap_application_assist_node
 from .nodes.cap_application_node import cap_application_node
 from .nodes.cap_document_inspector_node import cap_document_inspector_node
 from .nodes.cap_form_status_node import cap_form_status_node
@@ -92,6 +93,12 @@ def build_graph() -> StateGraph[AgrIAState]:
         lambda state: generate_report_node(state, client, model_name),
     )
     builder.add_node("validate_report", validate_report_node)  # Fast code checking node
+    # One-shot combined assist that runs right after a valid report when the
+    # farmer opted in via the "Eco-regime + PAC application assist" checkbox.
+    builder.add_node(
+        "cap_application_assist",
+        lambda state: cap_application_assist_node(state, client, model_name),
+    )
 
     # CAP clarification chain: document / guard -> application -> advisory
     builder.add_node(
@@ -133,6 +140,7 @@ def build_graph() -> StateGraph[AgrIAState]:
         evaluation_router_edge,
         {
             "report_generator": "report_generator",  # Loops back to fix mistakes
+            "cap_application_assist": "cap_application_assist",  # Opt-in combined assist
             "__end__": END,  # Exits to user if perfect
         },
     )
@@ -160,6 +168,7 @@ def build_graph() -> StateGraph[AgrIAState]:
 
     builder.add_edge("cap_interruption", END)
     builder.add_edge("cap_application", END)
+    builder.add_edge("cap_application_assist", END)
     builder.add_edge("cap_form_status", END)
     builder.add_edge("clear_cap_workflow", END)
 

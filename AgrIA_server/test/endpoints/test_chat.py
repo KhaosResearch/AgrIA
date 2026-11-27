@@ -31,7 +31,7 @@ def test_send_user_input_waits_for_async_service(client, monkeypatch):
 
     response = client.post(
         "/send-user-input",
-        data={"userMessage": "Hello", "isDetailedDescription": "false", "lang": "en"},
+        data={"userMessage": "Hello", "lang": "en"},
     )
 
     assert response.status_code == 200
@@ -48,19 +48,18 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
         chat_service, "get_image_description", lambda *args, **kwargs: (["ok"], "ctx")
     )
 
-    response = await chat_service.generate_user_response("Hello", False, "en")
+    response = await chat_service.generate_user_response("Hello", "en")
 
     assert response == "Async graph reply"
 
 
 @pytest.mark.parametrize(
-    "test_name, user_message, image, is_detailed_descritpion, lang, expected_status, expected_response",
+    "test_name, user_message, image, lang, expected_status, expected_response",
     [
         pytest.param(
             "Successful reply all inputs (200)",
             "Normal user input",
             "image.png",  # Mock file is inside test. We only need the `is image` flag to be true
-            "True",
             "en",
             200,
             "Normal mock reply.",
@@ -70,7 +69,6 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
             "Successful reply missing image data (200)",
             "Normal user input",
             None,
-            "false",
             "es",
             200,
             "Normal mock reply.",
@@ -80,7 +78,6 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
             "Failure: No user input (400)",
             None,
             "",
-            "false",
             "es",
             400,
             "No user input provided",
@@ -94,7 +91,6 @@ def test_send_user_input_scenarios(
     test_name,
     user_message,
     image,
-    is_detailed_descritpion,
     lang,
     expected_status,
     expected_response,
@@ -108,7 +104,6 @@ def test_send_user_input_scenarios(
     # Prepare inputs
     data = {
         "userMessage": user_message,
-        "isDetailedDescription": is_detailed_descritpion,
         "lang": lang,
     }
     files = None
@@ -143,7 +138,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive", "vine"]',
                 "query": '{"type": "eco_regimen"}',  # Optional field
                 "imageFilename": "test_parcel_image.png",
-                "isDetailedDescription": "true",
                 "lang": "en",
             },
             200,
@@ -158,7 +152,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive"]',
                 "query": '{"type": "eco_regimen"}',
                 "imageFilename": "test_parcel_image_small.png",
-                "isDetailedDescription": "false",  # isDetailedDescription is false
                 "lang": "es",
             },
             200,
@@ -173,7 +166,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive", "vine"]',
                 "query": '{"type": "eco_regimen"}',
                 "imageFilename": "test_parcel_image.png",
-                "isDetailedDescription": "true",
                 "lang": "en",
             },
             400,
@@ -234,7 +226,6 @@ def test_load_parcel_data_to_chat_propagates_thread_id(client, monkeypatch):
         "landUses": '["olive"]',
         "query": '{"type": "eco_regimen"}',
         "imageFilename": "test.png",
-        "isDetailedDescription": "false",
         "lang": "es",
         "thread_id": "session_abc123",
     }
@@ -262,7 +253,6 @@ def test_load_parcel_data_to_chat_defaults_thread_id(client, monkeypatch):
         "landUses": '["olive"]',
         "query": '{"type": "eco_regimen"}',
         "imageFilename": "test.png",
-        "isDetailedDescription": "false",
         "lang": "es",
     }
 

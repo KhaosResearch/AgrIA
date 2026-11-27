@@ -320,6 +320,33 @@ app-chat-assistant {
   background-color: color-mix(in srgb, var(--color-action-error) 70%, black);
 }
 
+/* Collapsible parcel land-use / irrigation / slope form */
+.parcel-form-section {
+  margin-top: var(--spacing-large);
+  margin-bottom: var(--spacing-large);
+  padding: 0.75rem var(--spacing-large);
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-default);
+  box-shadow: var(--shadow-subtle);
+}
+
+.parcel-form-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  padding: 0.25rem 0;
+  user-select: none;
+}
+
+.parcel-form-summary::marker {
+  color: var(--color-brand-primary);
+}
+
+.parcel-form-section app-parcel-form {
+  margin-top: 0.75rem;
+}
 
 /* Styles for the checkbox */
 .detailed-description-checkbox {

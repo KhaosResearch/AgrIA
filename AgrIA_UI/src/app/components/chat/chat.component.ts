@@ -2,17 +2,19 @@ import { Component, inject, signal, ViewChild, WritableSignal } from '@angular/c
 import { FormsModule } from '@angular/forms';
 import { LangChangeEvent, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChatAssistantComponent } from './chat-assistant/chat-assistant.component';
+import { ParcelFormComponent } from '../parcel-form/parcel-form.component';
 import { Router } from '@angular/router';
 import { ParcelFinderService } from '../../services/parcel-finder.service/parcel-finder.service';
 import { ChatService } from '../../services/chat.service/chat.service';
 import { IChatParcelResponse } from '../../models/chat.model';
 import { Subscription, take } from 'rxjs';
 import { IFindParcelResponse } from '../../models/parcel-finder.model';
+import { ParcelFormData, ParcelFormLandUse } from '../../models/parcel-form.model';
 import { NotificationService } from '../../services/notification.service/notification.service';
 
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, ChatAssistantComponent, TranslateModule],
+  imports: [FormsModule, ChatAssistantComponent, ParcelFormComponent, TranslateModule],
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.css'],
 })
@@ -29,8 +31,12 @@ export class ChatComponent {
   public parcelImageInfo: string = '...';
   // User's chat input
   public userInput: string = '';
-  // User preference for longer image description
-  public isDetailedDescription: boolean = false;
+  // Parcel form data (land use, irrigation, slope) shown in the chat. The
+  // `land_uses` array is the pre-filled input bound to the form; the farmer's
+  // edits are tracked separately in `parcelFormValues` (the source of truth sent
+  // to the backend for the eco-regime + CAP application assist).
+  protected parcelData: { land_uses: ParcelFormLandUse[]; cap_assist: boolean } | null = null;
+  protected parcelFormValues: ParcelFormLandUse[] = [];
   // Loading variable for styling
   public isLoading: WritableSignal<boolean> = signal(false);
 
@@ -67,6 +73,13 @@ export class ChatComponent {
         setTimeout(() => {
           this.imagePreviewUrl = parcel.imagePath;
           this.loadParcelDescription();
+          // Pre-fill the chat parcel form from the SIGPAC data and remember the
+          // farmer's "Eco-regime + PAC application assist" opt-in.
+          this.parcelData = {
+            land_uses: this.buildParcelFormData(parcel),
+            cap_assist: parcel.capAssist ?? false,
+          };
+          this.parcelFormValues = this.parcelData.land_uses;
           if (!parcel.hasBeenDescribed) {
             this.sendParcelInfoToChat(parcel);
           }
@@ -99,6 +112,40 @@ export class ChatComponent {
   }
 
   /**
+   * Builds the chat parcel-form rows from the SIGPAC data sent by the parcel
+   * finder: one row per land use, with surface from `usos` and the irrigation /
+   * slope coefficients from the matching `query` entry (matched by SIGPAC code).
+   *
+   * @param parcel - The selected parcel response.
+   */
+  private buildParcelFormData(parcel: IFindParcelResponse): ParcelFormLandUse[] {
+    const usos = parcel.metadata?.usos ?? [];
+    const query = parcel.metadata?.query ?? [];
+    return usos.map(uso => {
+      const code = (uso.uso_sigpac || '').split('-')[0].trim();
+      const qMatch =
+        query.find(q => (q.uso_sigpac || '').split('-')[0].trim() === code) ||
+        query.find(q => q.uso_sigpac === uso.uso_sigpac);
+      return {
+        uso_sigpac: uso.uso_sigpac,
+        superficie_admisible: uso.superficie_admisible ?? null,
+        coef_regadio: qMatch?.coef_regadio ?? null,
+        pendiente_media: qMatch?.pendiente_media ?? null,
+      };
+    });
+  }
+
+  /**
+   * Handles edits in the chat parcel form. Keeps the current values as the
+   * source of truth sent to the backend for the eco-regime + CAP assist.
+   *
+   * @param data - The current form values.
+   */
+  public onParcelFormChange(data: ParcelFormData): void {
+    this.parcelFormValues = data.land_uses;
+  }
+
+  /**
    * Takes detected parcel info and sends it to chat assistant for image description.
    *
    * @param parcel
@@ -112,7 +159,10 @@ export class ChatComponent {
     formData.append('landUses', JSON.stringify(parcel.metadata.usos));
     formData.append('query', JSON.stringify(parcel.metadata.query));
     formData.append('imageFilename', parcel.imagePath?.split('/')?.pop() ?? '');
-    formData.append('isDetailedDescription', String(parcel.isDetailedDescription));
+    // Combined "Eco-regime + PAC application assist" opt-in + the farmer's
+    // confirmed land-use / irrigation / slope values from the chat form.
+    formData.append('capAssist', String(this.parcelData?.cap_assist ?? false));
+    formData.append('formLandUses', JSON.stringify(this.parcelFormValues));
     formData.append('lang', String(this.translateService.currentLang));
 
     this.chatService
@@ -203,7 +253,7 @@ export class ChatComponent {
       return;
     }
     if (this.userInput.trim()) {
-      this.chatAssistant.addUserMessage(this.userInput, this.uploadImageFile, this.isDetailedDescription);
+      this.chatAssistant.addUserMessage(this.userInput, this.uploadImageFile);
       if(this.uploadImageFile?.type.includes("image")){
         this.imageFile = this.uploadImageFile;
         this.imagePreviewUrl = this.uploadImagePreviewUrl;
@@ -303,7 +353,7 @@ export class ChatComponent {
     }
     const display = cmd.display[lang] ?? cmd.display['en'];
     // Tag goes to the backend (fast-path routing); display goes to the bubble.
-    this.chatAssistant.addUserMessage(cmd.tag, null, false, display);
+    this.chatAssistant.addUserMessage(cmd.tag, null, display);
   }
 
   /**

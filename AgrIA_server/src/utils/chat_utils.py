@@ -149,3 +149,59 @@ def get_coefficients(query, land_use) -> float:
 def get_recent_history(messages: list, max_turns: int = 6) -> list:
     """Extracts the last N messages to preserve conversational context."""
     return messages[-max_turns:] if len(messages) > max_turns else messages
+
+
+def merge_form_land_uses(
+    land_uses: list[dict], query: list[dict], form_land_uses: list[dict] | None
+) -> tuple[list[dict], list[dict]]:
+    """Merge the user's chat-form values into the SIGPAC land-use / query data.
+
+    The chat ``parcel-form`` lets the farmer confirm or correct each land use's
+    ``uso_sigpac``, ``superficie_admisible`` (ha), ``coef_regadio`` (%) and
+    ``pendiente_media`` (%). Those user-declared values are the source of truth
+    for the eco-regime assist, so they override the corresponding SIGPAC values.
+
+    Args:
+        land_uses (list[dict]): SIGPAC land uses (``usos``), keyed by ``uso_sigpac``.
+        query (list[dict]): SIGPAC detailed parcel info, keyed by ``uso_sigpac``.
+        form_land_uses (list[dict] | None): User values from the chat form.
+
+    Returns:
+        tuple[list[dict], list[dict]]: Updated ``(land_uses, query)``. New land
+        uses present only in the form are appended to both lists.
+    """
+    if not form_land_uses:
+        return land_uses, query
+
+    land_uses = [dict(u) for u in (land_uses or [])]
+    query = [dict(q) for q in (query or [])]
+
+    for form_use in form_land_uses:
+        uso = (form_use.get("uso_sigpac") or "").strip()
+        if not uso:
+            continue
+
+        surface = form_use.get("superficie_admisible")
+        irrigation = form_use.get("coef_regadio")
+        slope = form_use.get("pendiente_media")
+
+        # Land use: update the matching entry's surface, or append a new one.
+        lu_match = next((u for u in land_uses if u.get("uso_sigpac") == uso), None)
+        if lu_match is None:
+            lu_match = {"uso_sigpac": uso}
+            land_uses.append(lu_match)
+        if surface is not None:
+            lu_match["superficie_admisible"] = surface
+            lu_match.setdefault("dn_surface", surface)
+
+        # Query: update the matching entry's irrigation / slope, or append a new one.
+        q_match = next((q for q in query if q.get("uso_sigpac") == uso), None)
+        if q_match is None:
+            q_match = {"uso_sigpac": uso}
+            query.append(q_match)
+        if irrigation is not None:
+            q_match["coef_regadio"] = irrigation
+        if slope is not None:
+            q_match["pendiente_media"] = slope
+
+    return land_uses, query

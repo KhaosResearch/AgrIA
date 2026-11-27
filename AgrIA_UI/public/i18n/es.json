@@ -137,7 +137,7 @@
     "previewAlt": "Vista previa",
     "uploadImageAlt": "Subir imagen",
     "removeImageAlt": "Eliminar imagen subida",
-    "detailedDescription": "Descripción detallada",
+    "capAssist": "Ecorregímenes + asistencia solicitud PAC.",
     "confirmParcel": "Confirmar Parcela",
     "tab": {
       "finder": "Buscar por referencia catastral.",
@@ -216,6 +216,18 @@
       "loading": "Cargando..."
     }
 
+  },
+  "parcelForm": {
+    "title": "Datos de la parcela (uso de suelo, riego y pendiente)",
+    "description": "Confirma o corrige los valores de abajo; la asistencia de ecorregímenes + solicitud PAC los utiliza.",
+    "header": {
+      "landUse": "Uso de suelo (SIGPAC)",
+      "surface": "Superficie (ha)",
+      "irrigation": "Coef. Regadío (%)",
+      "slope": "Coef. Pendiente (%)"
+    },
+    "add": "Añadir uso de suelo",
+    "remove": "Eliminar"
   },
   "chat": {
     "uploadImage": {

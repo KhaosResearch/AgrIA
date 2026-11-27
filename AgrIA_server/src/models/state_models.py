@@ -23,6 +23,9 @@ class AgrIAState(TypedDict):
     )  # Bounded retry counter for the report validation loop
     secondary_intent: str | None  # A second intent the router detected; the primary
     # node is asked to also address it in its reply (multi-intent, no topology change)
+    cap_assist: bool  # One-shot flag from the UI's "Eco-regime + PAC application
+    # assist" checkbox. When True and the report passes validation, the graph routes
+    # to `cap_application_assist` (which resets the flag) for a combined assist.
 
 
 # Single source of truth for the intents the router may emit. The graph's edge map,

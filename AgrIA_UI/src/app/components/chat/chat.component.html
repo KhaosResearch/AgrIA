@@ -93,5 +93,13 @@
         {{ 'chat.chatInput.cancelFormButton' | translate }}
       </button>
     </div>
+    @if (parcelData) {
+      <details class="parcel-form-section">
+        <summary class="parcel-form-summary">{{ 'parcelForm.title' | translate }}</summary>
+        <app-parcel-form
+          [landUses]="parcelData.land_uses"
+          (formChange)="onParcelFormChange($event)" />
+      </details>
+    }
   </div>
 </div>

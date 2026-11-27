@@ -15,8 +15,8 @@
       @if (parcelImageUrl && isLoading() != true) {
         <div class="parcel-actions-wrapper">
           <label class="detailed-description-checkbox">
-            <input type="checkbox" class="description-length" [(ngModel)]="isDetailedDescription" />
-            {{ 'parcelFinder.detailedDescription' | translate }}
+            <input type="checkbox" class="description-length" [(ngModel)]="capAssist" />
+            {{ 'parcelFinder.capAssist' | translate }}
           </label>
           <button class="confirm-parcel-button" (click)="confirmParcel()">
             {{ 'parcelFinder.confirmParcel' | translate }}

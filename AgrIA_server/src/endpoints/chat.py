@@ -34,13 +34,10 @@ async def hello_world():
 async def send_user_input(
     userMessage: str = Form(...),
     image: UploadFile | str | None = File(None),  # noqa: B008
-    isDetailedDescription: str = Form("false"),
     lang: str = Form("en"),
     thread_id: str = Form("default_session"),
 ):
     try:
-        is_detailed_description = "true" in isDetailedDescription.lower()
-
         if image is not None and not isinstance(image, str):
             file, filename = image.file, image.filename
         else:
@@ -49,7 +46,6 @@ async def send_user_input(
             response_text = await _await_if_needed(
                 generate_user_response(
                     userMessage,
-                    is_detailed_description,
                     lang,
                     file,
                     filename,
@@ -72,7 +68,8 @@ async def send_parcel_info_to_chat(
     landUses: str = Form(...),
     query: str = Form(...),
     imageFilename: str | None = Form(None),
-    isDetailedDescription: str = Form("false"),
+    capAssist: str = Form("false"),
+    formLandUses: str = Form("[]"),
     lang: str = Form("es"),
     thread_id: str = Form("default_session"),
 ):
@@ -80,7 +77,11 @@ async def send_parcel_info_to_chat(
         image_date = imageDate.split("/")[-1]
         parsed_land_uses = json.loads(landUses)
         parsed_query = json.loads(query)
-        is_detailed_description = "true" in isDetailedDescription.lower()
+        cap_assist = "true" in capAssist.lower()
+        try:
+            parsed_form_land_uses = json.loads(formLandUses) if formLandUses else []
+        except json.JSONDecodeError:
+            parsed_form_land_uses = []
 
         response = await _await_if_needed(
             get_parcel_description(
@@ -88,9 +89,10 @@ async def send_parcel_info_to_chat(
                 parsed_land_uses,
                 parsed_query,
                 imageFilename,
-                is_detailed_description,
                 lang,
                 thread_id=thread_id,
+                cap_assist=cap_assist,
+                form_land_uses=parsed_form_land_uses,
             )
         )
         return {"response": response}
