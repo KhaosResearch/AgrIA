@@ -75,31 +75,17 @@
     <p class="cap-actions-title">{{ 'chat.chatInput.capActionsTitle' | translate }}</p>
     <div class="cap-actions-row">
       <button
-        class="cap-action-button"
-        (click)="sendCapCommand('status')"
-        title="{{ 'chat.chatInput.showFormButtonTitle' | translate }}">
-        {{ 'chat.chatInput.showFormButton' | translate }}
-      </button>
-      <button
-        class="cap-action-button"
-        (click)="sendCapCommand('pause')"
-        title="{{ 'chat.chatInput.pauseFormButtonTitle' | translate }}">
-        {{ 'chat.chatInput.pauseFormButton' | translate }}
-      </button>
-      <button
-        class="cap-action-button cap-cancel-button"
-        (click)="sendCapCommand('cancel')"
-        title="{{ 'chat.chatInput.cancelFormButtonTitle' | translate }}">
-        {{ 'chat.chatInput.cancelFormButton' | translate }}
+        class="cap-action-button cap-rellenar-button"
+        (click)="onRellenarSolicitud()"
+        title="{{ 'chat.chatInput.rellenarSolicitudButtonTitle' | translate }}">
+        {{ 'chat.chatInput.rellenarSolicitudButton' | translate }}
       </button>
     </div>
-    @if (parcelData) {
-      <details class="parcel-form-section">
-        <summary class="parcel-form-summary">{{ 'parcelForm.title' | translate }}</summary>
-        <app-parcel-form
-          [landUses]="parcelData.land_uses"
-          (formChange)="onParcelFormChange($event)" />
-      </details>
-    }
+    <details class="parcel-form-section">
+      <summary class="parcel-form-summary">{{ 'parcelForm.title' | translate }}</summary>
+      <app-parcel-form
+        [landUses]="parcelData?.land_uses ?? []"
+        (formChange)="onParcelFormChange($event)" />
+    </details>
   </div>
 </div>

@@ -35,7 +35,7 @@ export class ChatComponent {
   // `land_uses` array is the pre-filled input bound to the form; the farmer's
   // edits are tracked separately in `parcelFormValues` (the source of truth sent
   // to the backend for the eco-regime + CAP application assist).
-  protected parcelData: { land_uses: ParcelFormLandUse[]; cap_assist: boolean } | null = null;
+  protected parcelData: { land_uses: ParcelFormLandUse[] } | null = null;
   protected parcelFormValues: ParcelFormLandUse[] = [];
   // Loading variable for styling
   public isLoading: WritableSignal<boolean> = signal(false);
@@ -77,7 +77,6 @@ export class ChatComponent {
           // farmer's "Eco-regime + PAC application assist" opt-in.
           this.parcelData = {
             land_uses: this.buildParcelFormData(parcel),
-            cap_assist: parcel.capAssist ?? false,
           };
           this.parcelFormValues = this.parcelData.land_uses;
           if (!parcel.hasBeenDescribed) {
@@ -159,9 +158,7 @@ export class ChatComponent {
     formData.append('landUses', JSON.stringify(parcel.metadata.usos));
     formData.append('query', JSON.stringify(parcel.metadata.query));
     formData.append('imageFilename', parcel.imagePath?.split('/')?.pop() ?? '');
-    // Combined "Eco-regime + PAC application assist" opt-in + the farmer's
-    // confirmed land-use / irrigation / slope values from the chat form.
-    formData.append('capAssist', String(this.parcelData?.cap_assist ?? false));
+    // The farmer's confirmed land-use / irrigation / slope values from the chat form.
     formData.append('formLandUses', JSON.stringify(this.parcelFormValues));
     formData.append('lang', String(this.translateService.currentLang));
 
@@ -310,50 +307,54 @@ export class ChatComponent {
   }
 
   /**
-   * Sends a CAP workflow command (status, pause, cancel) to the assistant.
-   * Injects a routing tag (###CAP_*###) so the backend fast-path routes
-   * deterministically without an LLM classifier call. The tag is sent to
-   * the backend; the user sees a human-readable label in the bubble.
+   * Triggers the "Rellenar solicitud" (fill in the CAP application) assist.
    *
-   * @param command - One of 'status', 'pause', 'cancel'
+   * If the farmer has not loaded a parcel from the parcel finder, the current
+   * form values are first injected into the thread via the
+   * `/send-form-land-uses` endpoint so the assist node has parcel context.
+   * Then the deterministic `###CAP_ASSIST###` tag is sent, which the backend
+   * fast-path routes straight to the `cap_application_assist` node (no LLM
+   * classifier call). The user sees a human-readable label in the bubble.
    */
-  public sendCapCommand(command: string): void {
+  public onRellenarSolicitud(): void {
     if (this.isAssistantLoading()) {
-      console.warn('Cannot send CAP command: Assistant is loading a response.');
+      console.warn('Cannot send CAP assist: Assistant is loading a response.');
       return;
     }
+
     const lang = this.translateService.currentLang;
-    const commands: Record<string, { tag: string; display: Record<string, string> }> = {
-      status: {
-        tag: '###CAP_STATUS###',
-        display: {
-          es: 'Muéstrame el estado de mi solicitud',
-          en: 'Show me the status of my application',
+    const display =
+      lang === 'es'
+        ? 'Rellenar solicitud'
+        : 'Fill in application';
+
+    // When there is no parcel loaded from the finder, inject the form values
+    // into the thread so the assist node has crop_metadata to work with.
+    if (!this.parcelData && this.parcelFormValues.length > 0) {
+      const formData = new FormData();
+      formData.append('form_land_uses', JSON.stringify(this.parcelFormValues));
+      formData.append('thread_id', this.chatAssistant.threadId);
+      formData.append('lang', lang);
+
+      this.chatService.sendFormLandUses(formData).subscribe({
+        next: () => {
+          this.chatAssistant.addUserMessage('###CAP_ASSIST###', null, display);
         },
-      },
-      pause: {
-        tag: '###CAP_PAUSE###',
-        display: {
-          es: 'Pausa mi solicitud',
-          en: 'Pause my application',
+        error: err => {
+          this.notificationService.showNotification(
+            'chat.send-form-land-uses-error',
+            `\n${err.error?.error ?? err}`,
+            'error',
+            10000
+          );
+          console.error('Error sending form land uses:', err);
         },
-      },
-      cancel: {
-        tag: '###CAP_CANCEL###',
-        display: {
-          es: 'Cancela mi solicitud',
-          en: 'Cancel my application',
-        },
-      },
-    };
-    const cmd = commands[command];
-    if (!cmd) {
-      console.warn(`Unknown CAP command: ${command}`);
-      return;
+      });
+    } else {
+      // Parcel already loaded (crop_metadata in the thread) or empty form:
+      // just send the tag; the assist node will handle the no-data case.
+      this.chatAssistant.addUserMessage('###CAP_ASSIST###', null, display);
     }
-    const display = cmd.display[lang] ?? cmd.display['en'];
-    // Tag goes to the backend (fast-path routing); display goes to the bubble.
-    this.chatAssistant.addUserMessage(cmd.tag, null, display);
   }
 
   /**
