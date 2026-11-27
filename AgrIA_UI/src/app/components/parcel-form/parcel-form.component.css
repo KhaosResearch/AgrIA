@@ -53,6 +53,13 @@
   box-shadow: 0 0 0 2px rgba(var(--color-action-success), 0.2);
 }
 
+/* Land-use dropdown: keep the native select look but align it with the inputs. */
+.table-select {
+  cursor: pointer;
+  appearance: auto;
+  min-width: 12rem;
+}
+
 .remove-row-button {
   padding: 0.3rem 0.6rem;
   border: none;

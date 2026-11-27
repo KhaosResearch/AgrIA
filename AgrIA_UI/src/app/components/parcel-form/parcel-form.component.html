@@ -15,13 +15,25 @@
         @for (item of land_uses; track $index) {
           <tr>
             <td>
-              <input
-                type="text"
-                class="table-input"
+              <select
+                class="table-input table-select"
                 [(ngModel)]="item.uso_sigpac"
                 (ngModelChange)="onFieldChange()"
-                [name]="'uso-' + $index"
-                placeholder="OV" />
+                [name]="'uso-' + $index">
+                <option value="">{{ 'parcelForm.landUsePlaceholder' | translate }}</option>
+                @for (type of objectKeys(groupedCropClassification); track type) {
+                  <optgroup [label]="type">
+                    @for (subtype of objectKeys(groupedCropClassification[type]); track subtype) {
+                      <option
+                        *ngFor="let crop of groupedCropClassification[type][subtype]"
+                        [value]="crop.class"
+                        [selected]="item.uso_sigpac === crop.class">
+                        {{ crop.class }} — {{ crop.name }}
+                      </option>
+                    }
+                  </optgroup>
+                }
+              </select>
             </td>
             <td>
               <input
