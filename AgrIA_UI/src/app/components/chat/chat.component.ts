@@ -35,7 +35,7 @@ export class ChatComponent {
   // `land_uses` array is the pre-filled input bound to the form; the farmer's
   // edits are tracked separately in `parcelFormValues` (the source of truth sent
   // to the backend for the eco-regime + CAP application assist).
-  protected parcelData: { land_uses: ParcelFormLandUse[] } | null = null;
+  protected parcelData: { land_uses: ParcelFormLandUse[]; cap_assist: boolean } | null = null;
   protected parcelFormValues: ParcelFormLandUse[] = [];
   // Loading variable for styling
   public isLoading: WritableSignal<boolean> = signal(false);
@@ -77,6 +77,7 @@ export class ChatComponent {
           // farmer's "Eco-regime + PAC application assist" opt-in.
           this.parcelData = {
             land_uses: this.buildParcelFormData(parcel),
+            cap_assist: parcel.capAssist ?? false,
           };
           this.parcelFormValues = this.parcelData.land_uses;
           if (!parcel.hasBeenDescribed) {
@@ -158,7 +159,9 @@ export class ChatComponent {
     formData.append('landUses', JSON.stringify(parcel.metadata.usos));
     formData.append('query', JSON.stringify(parcel.metadata.query));
     formData.append('imageFilename', parcel.imagePath?.split('/')?.pop() ?? '');
-    // The farmer's confirmed land-use / irrigation / slope values from the chat form.
+    // The farmer's "Eco-regime + PAC application assist" opt-in + the
+    // confirmed land-use / irrigation / slope values from the chat form.
+    formData.append('capAssist', String(this.parcelData?.cap_assist ?? false));
     formData.append('formLandUses', JSON.stringify(this.parcelFormValues));
     formData.append('lang', String(this.translateService.currentLang));
 
