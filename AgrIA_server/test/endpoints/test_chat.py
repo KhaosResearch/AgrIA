@@ -424,7 +424,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "", "superficie_admisible": 1.0, "coef_regadio": 50, "pendiente_media": 3},
+            {
+                "uso_sigpac": "",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert result == []
@@ -433,7 +438,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "-", "superficie_admisible": 1.0, "coef_regadio": 50, "pendiente_media": 3},
+            {
+                "uso_sigpac": "-",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert result == []
@@ -442,7 +452,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "OV", "superficie_admisible": 4.2, "coef_regadio": 30, "pendiente_media": 5},
+            {
+                "uso_sigpac": "OV",
+                "superficie_admisible": 4.2,
+                "coef_regadio": 30,
+                "pendiente_media": 5,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert len(result) == 1
@@ -455,7 +470,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "TA", "superficie_admisible": "3.5", "coef_regadio": "20", "pendiente_media": None},
+            {
+                "uso_sigpac": "TA",
+                "superficie_admisible": "3.5",
+                "coef_regadio": "20",
+                "pendiente_media": None,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert result[0]["superficie_admisible"] == 3.5
@@ -466,7 +486,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "VI", "superficie_admisible": -5.0, "coef_regadio": -10, "pendiente_media": -2},
+            {
+                "uso_sigpac": "VI",
+                "superficie_admisible": -5.0,
+                "coef_regadio": -10,
+                "pendiente_media": -2,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert result[0]["superficie_admisible"] == 0.0
@@ -477,7 +502,12 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "CF", "superficie_admisible": "abc", "coef_regadio": "xyz", "pendiente_media": "N/A"},
+            {
+                "uso_sigpac": "CF",
+                "superficie_admisible": "abc",
+                "coef_regadio": "xyz",
+                "pendiente_media": "N/A",
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert result[0]["superficie_admisible"] is None
@@ -488,15 +518,36 @@ class TestValidateFormLandUses:
         from src.endpoints.chat import _validate_form_land_uses
 
         rows = [
-            {"uso_sigpac": "OV", "superficie_admisible": 4.2, "coef_regadio": 30, "pendiente_media": 5},
-            {"uso_sigpac": "-", "superficie_admisible": 1.0, "coef_regadio": 50, "pendiente_media": 3},
-            {"uso_sigpac": "", "superficie_admisible": 2.0, "coef_regadio": 40, "pendiente_media": 2},
-            {"uso_sigpac": "TA", "superficie_admisible": 3.5, "coef_regadio": 20, "pendiente_media": None},
+            {
+                "uso_sigpac": "OV",
+                "superficie_admisible": 4.2,
+                "coef_regadio": 30,
+                "pendiente_media": 5,
+            },
+            {
+                "uso_sigpac": "-",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
+            {
+                "uso_sigpac": "",
+                "superficie_admisible": 2.0,
+                "coef_regadio": 40,
+                "pendiente_media": 2,
+            },
+            {
+                "uso_sigpac": "TA",
+                "superficie_admisible": 3.5,
+                "coef_regadio": 20,
+                "pendiente_media": None,
+            },
         ]
         result = _validate_form_land_uses(rows)
         assert len(result) == 2
         assert result[0]["uso_sigpac"] == "OV"
         assert result[1]["uso_sigpac"] == "TA"
+
 
 # ---------------------------------------------------------------------------
 # /send-form-land-uses endpoint validation tests

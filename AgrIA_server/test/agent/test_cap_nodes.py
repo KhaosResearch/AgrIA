@@ -599,7 +599,9 @@ class TestCapApplicationAssistNode:
 
         def _capture(self, *a, **k):
             captured["payload"] = str(a[0]) if a else ""
-            captured["history"] = self.history_init if hasattr(self, "history_init") else []
+            captured["history"] = (
+                self.history_init if hasattr(self, "history_init") else []
+            )
             return _reply("Asistencia de ecorregímenes en español.")
 
         monkeypatch.setattr("src.models.chat_models.LocalChat.send_message", _capture)
@@ -614,7 +616,10 @@ class TestCapApplicationAssistNode:
         result = cap_application_assist_node(state, MagicMock(), "m")
 
         # The node should return a Spanish response.
-        assert "español" in result["messages"][0].content.lower() or "ecorregimen" in result["messages"][0].content.lower()
+        assert (
+            "español" in result["messages"][0].content.lower()
+            or "ecorregimen" in result["messages"][0].content.lower()
+        )
         # The cap_assist flag should be reset.
         assert result["cap_assist"] is False
 
@@ -658,4 +663,7 @@ class TestCapApplicationAssistNode:
         captured.clear()
         state_en = self._assist_state(messages, lang="en")
         cap_application_assist_node(state_en, MagicMock(), "m")
-        assert "english" not in captured["payload"].lower() or "Here is the parcel context" in captured["payload"]
+        assert (
+            "english" not in captured["payload"].lower()
+            or "Here is the parcel context" in captured["payload"]
+        )

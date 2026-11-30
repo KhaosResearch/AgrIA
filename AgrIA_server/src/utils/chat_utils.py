@@ -69,7 +69,8 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
         # never sees a "-" or blank row (which would confuse the parser and
         # cause the model to fall back to English).
         valid_land_uses = [
-            lu for lu in land_uses
+            lu
+            for lu in land_uses
             if (lu.get("uso_sigpac") or "").strip() not in ("", "-")
         ]
 
@@ -94,7 +95,9 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
 
         for use in valid_land_uses:
             land_use_type = use["uso_sigpac"]
-            surface = _safe_float(use.get("superficie_admisible") or use.get("dn_surface", 0))
+            surface = _safe_float(
+                use.get("superficie_admisible") or use.get("dn_surface", 0)
+            )
 
             total_surface += surface
             irrigation_coef, slope_coef = get_coefficients(query, land_use_type)
