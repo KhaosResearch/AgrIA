@@ -31,7 +31,7 @@ def test_send_user_input_waits_for_async_service(client, monkeypatch):
 
     response = client.post(
         "/send-user-input",
-        data={"userMessage": "Hello", "isDetailedDescription": "false", "lang": "en"},
+        data={"userMessage": "Hello", "lang": "en"},
     )
 
     assert response.status_code == 200
@@ -48,19 +48,18 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
         chat_service, "get_image_description", lambda *args, **kwargs: (["ok"], "ctx")
     )
 
-    response = await chat_service.generate_user_response("Hello", False, "en")
+    response = await chat_service.generate_user_response("Hello", "en")
 
     assert response == "Async graph reply"
 
 
 @pytest.mark.parametrize(
-    "test_name, user_message, image, is_detailed_descritpion, lang, expected_status, expected_response",
+    "test_name, user_message, image, lang, expected_status, expected_response",
     [
         pytest.param(
             "Successful reply all inputs (200)",
             "Normal user input",
             "image.png",  # Mock file is inside test. We only need the `is image` flag to be true
-            "True",
             "en",
             200,
             "Normal mock reply.",
@@ -70,7 +69,6 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
             "Successful reply missing image data (200)",
             "Normal user input",
             None,
-            "false",
             "es",
             200,
             "Normal mock reply.",
@@ -80,7 +78,6 @@ async def test_generate_user_response_uses_async_graph(monkeypatch):
             "Failure: No user input (400)",
             None,
             "",
-            "false",
             "es",
             400,
             "No user input provided",
@@ -94,7 +91,6 @@ def test_send_user_input_scenarios(
     test_name,
     user_message,
     image,
-    is_detailed_descritpion,
     lang,
     expected_status,
     expected_response,
@@ -108,7 +104,6 @@ def test_send_user_input_scenarios(
     # Prepare inputs
     data = {
         "userMessage": user_message,
-        "isDetailedDescription": is_detailed_descritpion,
         "lang": lang,
     }
     files = None
@@ -143,7 +138,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive", "vine"]',
                 "query": '{"type": "eco_regimen"}',  # Optional field
                 "imageFilename": "test_parcel_image.png",
-                "isDetailedDescription": "true",
                 "lang": "en",
             },
             200,
@@ -158,7 +152,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive"]',
                 "query": '{"type": "eco_regimen"}',
                 "imageFilename": "test_parcel_image_small.png",
-                "isDetailedDescription": "false",  # isDetailedDescription is false
                 "lang": "es",
             },
             200,
@@ -173,7 +166,6 @@ def test_send_user_input_scenarios(
                 "landUses": '["olive", "vine"]',
                 "query": '{"type": "eco_regimen"}',
                 "imageFilename": "test_parcel_image.png",
-                "isDetailedDescription": "true",
                 "lang": "en",
             },
             400,
@@ -234,7 +226,6 @@ def test_load_parcel_data_to_chat_propagates_thread_id(client, monkeypatch):
         "landUses": '["olive"]',
         "query": '{"type": "eco_regimen"}',
         "imageFilename": "test.png",
-        "isDetailedDescription": "false",
         "lang": "es",
         "thread_id": "session_abc123",
     }
@@ -262,7 +253,6 @@ def test_load_parcel_data_to_chat_defaults_thread_id(client, monkeypatch):
         "landUses": '["olive"]',
         "query": '{"type": "eco_regimen"}',
         "imageFilename": "test.png",
-        "isDetailedDescription": "false",
         "lang": "es",
     }
 
@@ -420,3 +410,209 @@ def test_load_active_chat_history_scenarios(
         assert response.json()["error"] == expected_response
     else:
         assert response.json()["response"] == expected_response
+
+
+# ---------------------------------------------------------------------------
+# _validate_form_land_uses unit tests
+# ---------------------------------------------------------------------------
+
+
+class TestValidateFormLandUses:
+    """Unit tests for the _validate_form_land_uses sanitiser."""
+
+    def test_drops_empty_uso_sigpac(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert result == []
+
+    def test_drops_placeholder_uso_sigpac(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "-",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert result == []
+
+    def test_keeps_valid_row(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "OV",
+                "superficie_admisible": 4.2,
+                "coef_regadio": 30,
+                "pendiente_media": 5,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert len(result) == 1
+        assert result[0]["uso_sigpac"] == "OV"
+        assert result[0]["superficie_admisible"] == 4.2
+        assert result[0]["coef_regadio"] == 30
+        assert result[0]["pendiente_media"] == 5
+
+    def test_coerces_string_numbers_to_float(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "TA",
+                "superficie_admisible": "3.5",
+                "coef_regadio": "20",
+                "pendiente_media": None,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert result[0]["superficie_admisible"] == 3.5
+        assert result[0]["coef_regadio"] == 20.0
+        assert result[0]["pendiente_media"] is None
+
+    def test_clamps_negative_values_to_zero(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "VI",
+                "superficie_admisible": -5.0,
+                "coef_regadio": -10,
+                "pendiente_media": -2,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert result[0]["superficie_admisible"] == 0.0
+        assert result[0]["coef_regadio"] == 0.0
+        assert result[0]["pendiente_media"] == 0.0
+
+    def test_unparseable_numbers_become_none(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "CF",
+                "superficie_admisible": "abc",
+                "coef_regadio": "xyz",
+                "pendiente_media": "N/A",
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert result[0]["superficie_admisible"] is None
+        assert result[0]["coef_regadio"] is None
+        assert result[0]["pendiente_media"] is None
+
+    def test_mixed_valid_and_invalid_rows(self):
+        from src.endpoints.chat import _validate_form_land_uses
+
+        rows = [
+            {
+                "uso_sigpac": "OV",
+                "superficie_admisible": 4.2,
+                "coef_regadio": 30,
+                "pendiente_media": 5,
+            },
+            {
+                "uso_sigpac": "-",
+                "superficie_admisible": 1.0,
+                "coef_regadio": 50,
+                "pendiente_media": 3,
+            },
+            {
+                "uso_sigpac": "",
+                "superficie_admisible": 2.0,
+                "coef_regadio": 40,
+                "pendiente_media": 2,
+            },
+            {
+                "uso_sigpac": "TA",
+                "superficie_admisible": 3.5,
+                "coef_regadio": 20,
+                "pendiente_media": None,
+            },
+        ]
+        result = _validate_form_land_uses(rows)
+        assert len(result) == 2
+        assert result[0]["uso_sigpac"] == "OV"
+        assert result[1]["uso_sigpac"] == "TA"
+
+
+# ---------------------------------------------------------------------------
+# /send-form-land-uses endpoint validation tests
+# ---------------------------------------------------------------------------
+
+
+def test_send_form_land_uses_filters_empty_rows(client, monkeypatch):
+    """Rows with empty or placeholder uso_sigpac are dropped before injection."""
+    captured = {}
+
+    async def mock_send_form_land_uses(form_land_uses, lang, thread_id):
+        captured["form_land_uses"] = form_land_uses
+        return {"injected": True}
+
+    monkeypatch.setattr(chat, "send_form_land_uses", mock_send_form_land_uses)
+
+    data = {
+        "form_land_uses": (
+            '[{"uso_sigpac": "OV", "superficie_admisible": 4.2, "coef_regadio": 30, "pendiente_media": 5},'
+            ' {"uso_sigpac": "-", "superficie_admisible": 1.0, "coef_regadio": 50, "pendiente_media": 3},'
+            ' {"uso_sigpac": "", "superficie_admisible": 2.0, "coef_regadio": 40, "pendiente_media": 2}]'
+        ),
+        "thread_id": "test_thread",
+        "lang": "es",
+    }
+    response = client.post("/send-form-land-uses", data=data)
+
+    assert response.status_code == 200
+    # Only the valid "OV" row should have been passed through.
+    assert len(captured["form_land_uses"]) == 1
+    assert captured["form_land_uses"][0]["uso_sigpac"] == "OV"
+
+
+def test_send_form_land_uses_validates_numeric_data(client, monkeypatch):
+    """Malformed numeric values are coerced or set to None, preventing 500s."""
+    captured = {}
+
+    async def mock_send_form_land_uses(form_land_uses, lang, thread_id):
+        captured["form_land_uses"] = form_land_uses
+        return {"injected": True}
+
+    monkeypatch.setattr(chat, "send_form_land_uses", mock_send_form_land_uses)
+
+    data = {
+        "form_land_uses": (
+            '[{"uso_sigpac": "TA", "superficie_admisible": "abc", "coef_regadio": -5, "pendiente_media": "N/A"}]'
+        ),
+        "thread_id": "test_thread",
+        "lang": "es",
+    }
+    response = client.post("/send-form-land-uses", data=data)
+
+    assert response.status_code == 200
+    row = captured["form_land_uses"][0]
+    assert row["superficie_admisible"] is None  # "abc" is unparseable
+    assert row["coef_regadio"] == 0.0  # -5 clamped to 0
+    assert row["pendiente_media"] is None  # "N/A" is unparseable
+
+
+def test_send_form_land_uses_rejects_non_array_json(client, monkeypatch):
+    """A JSON object (not array) returns 400."""
+    data = {
+        "form_land_uses": '{"uso_sigpac": "OV"}',
+        "thread_id": "test_thread",
+        "lang": "es",
+    }
+    response = client.post("/send-form-land-uses", data=data)
+    assert response.status_code == 400

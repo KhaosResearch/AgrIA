@@ -140,6 +140,9 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
     if "###CAP_CANCEL###" in text_content:
         _log_routing("fast_path", "clear_cap_workflow", 1.0)
         return "clear_cap_workflow"
+    if "###CAP_ASSIST###" in text_content:
+        _log_routing("fast_path", "cap_application_assist", 1.0)
+        return "cap_application_assist"
 
     # Fallback: LLM Intent Classifier
     try:

@@ -137,7 +137,7 @@
     "previewAlt": "Vista previa",
     "uploadImageAlt": "Subir imagen",
     "removeImageAlt": "Eliminar imagen subida",
-    "detailedDescription": "Descripción detallada",
+    "capAssist": "Ecorregímenes + asistencia solicitud PAC.",
     "confirmParcel": "Confirmar Parcela",
     "tab": {
       "finder": "Buscar por referencia catastral.",
@@ -217,6 +217,20 @@
     }
 
   },
+  "parcelForm": {
+    "title": "Datos de la parcela (uso de suelo, riego y pendiente)",
+    "description": "Confirma o corrige los valores de abajo; la asistencia de ecorregímenes + solicitud PAC los utiliza.",
+    "header": {
+      "landUse": "Uso de suelo (SIGPAC)",
+      "surface": "Superficie (ha)",
+      "irrigation": "Coef. Regadío (%)",
+      "slope": "Coef. Pendiente (%)"
+    },
+    "landUsePlaceholder": "-",
+    "add": "Añadir uso de suelo",
+    "remove": "Eliminar",
+    "invalidNumeric": "Valor numérico no válido. Revisa los campos marcados e inténtalo de nuevo."
+  },
   "chat": {
     "uploadImage": {
       "title": "Imagen",
@@ -242,6 +256,8 @@
       "getSuggestionButtonTitle": "Obtener una sugerencia de la respuesta.",
       "detailedImageDescription": "Descripción detallada de imagen.",
       "capHint": "Puedes preguntarme sobre ecorregímenes, normas de la PAC, o pedirme que te ayude a rellenar tu solicitud de ayuda.",
+      "rellenarSolicitudButton": "Rellenar solicitud",
+      "rellenarSolicitudButtonTitle": "Pide ayuda para rellenar tu solicitud de ayudas de Ecorregímenes.",
       "showFormButton": "Mi solicitud",
       "showFormButtonTitle": "Ver el estado de tu solicitud de ayuda.",
       "pauseFormButton": "Pausar",
@@ -249,7 +265,7 @@
       "cancelFormButton": "Cancelar",
       "cancelFormButtonTitle": "Cancelar y borrar tu solicitud.",
       "capToggle": "Ayuda con la solicitud de ecorregímenes",
-      "capActionsTitle": "Usa estos botones para pedir ayuda con una solicitud de ayudas de Ecorregímenes"
+      "capActionsTitle": "Usa este botón para pedir ayuda con una solicitud de ayudas de Ecorregímenes"
     },
     "navigationButton": {
       "title": "Volver a la vista del buscador de parcelas.",
@@ -298,7 +314,9 @@
       "load-parcel-finder-data-success": "¡Datos de la Parcela cargados con éxito!",
       "suggestion-info": "Obteniendo respuesta de sugerencia...",
       "suggestion-error": "Fallo al obtener sugerencia:",
-      "suggestion-success": "¡Sugerencia obtenida con éxito!"
+      "suggestion-success": "¡Sugerencia obtenida con éxito!",
+      "send-form-land-uses-error": "Error al enviar los datos del formulario:",
+      "form-invalid-values": "Hay valores inválidos en el formulario. Revisa las superficies (≥ 0) y los porcentajes (0-100)."
     },
     "chat-assistant": {
       "assistant-error": "Fallo al intentar consguir una respuesta:\n"

@@ -69,16 +69,30 @@ def validate_report_node(state: AgrIAState) -> dict:
 MAX_REPORT_RETRIES = 2
 
 
-def evaluation_router_edge(state: AgrIAState) -> Literal["report_generator", "__end__"]:
-    """Determines whether to exit or loop back based on validation feedback.
+def evaluation_router_edge(
+    state: AgrIAState,
+) -> Literal["report_generator", "cap_application_assist", "__end__"]:
+    """Determines whether to exit, loop back, or run the combined CAP assist.
 
     Bounded: after MAX_REPORT_RETRIES failed attempts the loop exits with the
     last (imperfect) report rather than recursing indefinitely.
+
+    On a PASSED report, if the farmer opted in via the "Eco-regime + PAC
+    application assist" checkbox (``state["cap_assist"]``), route to the
+    ``cap_application_assist`` node so it can read the just-generated
+    ``assessment_report``. That node resets the flag, so this branch fires at
+    most once per report.
     """
     feedback = state.get("correction_feedback", "")
 
     if feedback == "PASSED":
         logger.info("-> [VALIDATION PASSED]: Report meets all compliance rules.")
+        if state.get("cap_assist"):
+            logger.info(
+                "-> [VALIDATION PASSED]: Routing to cap_application_assist "
+                "(combined eco-regime + CAP application assist)."
+            )
+            return "cap_application_assist"
         return "__end__"  # LangGraph's native exit keyword
 
     retry_count = (state.get("report_retry_count") or 0) + 1

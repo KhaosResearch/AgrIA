@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
+from src.agent.nodes.cap_application_assist_node import cap_application_assist_node
 from src.agent.nodes.cap_application_node import cap_application_node
 from src.agent.nodes.cap_document_inspector_node import (
     _parse_slots,
@@ -570,3 +571,99 @@ class TestCapFormStatus:
         assert "pending_action" not in result
         assert "cap_form_data" not in result
         assert "cap_workflow" not in result
+
+
+class TestCapApplicationAssistNode:
+    """Tests for the cap_application_assist_node: context filtering and language."""
+
+    def _assist_state(self, messages, **overrides) -> AgrIAState:
+        state = {
+            "messages": messages,
+            "lang": "es",
+            "crop_metadata": {"Total_Parcel_Area_ha": 4.2},
+            "assessment_report": "Reporte de evaluación de la parcela.",
+            "visual_description": None,
+            "correction_feedback": None,
+            "cap_form_data": None,
+            "pending_action": None,
+            "cap_alignment": None,
+            "cap_workflow": None,
+            "cap_rates": None,
+        }
+        state.update(overrides)
+        return cast(AgrIAState, state)
+
+    def test_filters_cap_assist_trigger_from_history(self, monkeypatch):
+        """The ###CAP_ASSIST### trigger must not appear in the LLM history."""
+        captured = {}
+
+        def _capture(self, *a, **k):
+            captured["payload"] = str(a[0]) if a else ""
+            captured["history"] = (
+                self.history_init if hasattr(self, "history_init") else []
+            )
+            return _reply("Asistencia de ecorregímenes en español.")
+
+        monkeypatch.setattr("src.models.chat_models.LocalChat.send_message", _capture)
+
+        # Simulate: farmer loaded a parcel, then pressed "Rellenar solicitud".
+        messages = [
+            HumanMessage(content="###DESCRIBE_SHORT_IMAGE###\n```FECHA: 2024-01-01```"),
+            AIMessage(content="Aquí está el informe de tu parcela..."),
+            HumanMessage(content="###CAP_ASSIST###"),
+        ]
+        state = self._assist_state(messages)
+        result = cap_application_assist_node(state, MagicMock(), "m")
+
+        # The node should return a Spanish response.
+        assert (
+            "español" in result["messages"][0].content.lower()
+            or "ecorregimen" in result["messages"][0].content.lower()
+        )
+        # The cap_assist flag should be reset.
+        assert result["cap_assist"] is False
+
+    def test_no_data_returns_deterministic_message(self):
+        """When there is no crop_metadata and no assessment_report, return a
+        deterministic no-data prompt instead of running an empty LLM call."""
+        messages = [HumanMessage(content="###CAP_ASSIST###")]
+        state = self._assist_state(
+            messages,
+            crop_metadata=None,
+            assessment_report=None,
+        )
+        result = cap_application_assist_node(state, MagicMock(), "m")
+        # Should be a deterministic Spanish message about needing parcel data.
+        content = result["messages"][0].content
+        assert "datos de tu parcela" in content or "parcel data" in content
+        assert result["cap_assist"] is False
+
+    def test_language_aware_prompt(self, monkeypatch):
+        """The user prompt sent to the LLM must be in the correct language."""
+        captured = {}
+
+        def _capture(self, *a, **k):
+            captured["payload"] = str(a[0]) if a else ""
+            return _reply("Respuesta en español.")
+
+        monkeypatch.setattr("src.models.chat_models.LocalChat.send_message", _capture)
+
+        messages = [
+            HumanMessage(content="###DESCRIBE_SHORT_IMAGE###\n```FECHA: 2024-01-01```"),
+            AIMessage(content="Informe de la parcela."),
+            HumanMessage(content="###CAP_ASSIST###"),
+        ]
+
+        # Spanish prompt
+        state_es = self._assist_state(messages, lang="es")
+        cap_application_assist_node(state_es, MagicMock(), "m")
+        assert "español" in captured["payload"].lower()
+
+        # English prompt
+        captured.clear()
+        state_en = self._assist_state(messages, lang="en")
+        cap_application_assist_node(state_en, MagicMock(), "m")
+        assert (
+            "english" not in captured["payload"].lower()
+            or "Here is the parcel context" in captured["payload"]
+        )

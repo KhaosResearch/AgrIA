@@ -22,8 +22,8 @@ export class ParcelDisplayComponent {
   protected parcelImageUrl: string | null | undefined = null;
   // Selected parcel information
   private selectedParcelInfo: IFindParcelResponse | null = null;
-  // User preference for longer image description
-  protected isDetailedDescription: boolean = false;
+  // Opt-in for the combined "Eco-regime + PAC application assist"
+  protected capAssist: boolean = false;
 
   // Service to communicate parcel info from parcel finder to chat
   private parcelFinderService = inject(ParcelFinderService);
@@ -53,7 +53,7 @@ export class ParcelDisplayComponent {
   /* Reroute to chat while sending parcel image file */
   public confirmParcel(): void {
     if (this.selectedParcelInfo) {
-      this.selectedParcelInfo.isDetailedDescription = this.isDetailedDescription;
+      this.selectedParcelInfo.capAssist = this.capAssist;
       this.selectedParcelInfo.hasBeenDescribed = false;
       this.router.navigate(['/chat']);
     }

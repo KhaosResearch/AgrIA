@@ -129,14 +129,13 @@ export class ChatAssistantComponent {
    * Adds user message to chat and gets assistant output
    * @param content - User message content (sent to the backend as-is)
    * @param imageFile - Optional image file
-   * @param isDetailedDescription - Whether to use the short or detailed description
    * @param displayContent - When set, shown in the bubble instead of `content`
    */
-  public addUserMessage(content: string, imageFile: File | null, isDetailedDescription: boolean, displayContent?: string) {
+  public addUserMessage(content: string, imageFile: File | null, displayContent?: string) {
     if (content.length > 0) {
       const safeContent = this.sanitizeMarkdown(content);
       this.chatHistory.push({ role: 'user', content: safeContent, displayContent });
-      this.sendUserInput(safeContent, imageFile, isDetailedDescription);
+      this.sendUserInput(safeContent, imageFile);
       this.scrollToBottom();
     }
   }
@@ -160,9 +159,8 @@ export class ChatAssistantComponent {
    *
    * @param userMessage - User input message
    * @param imageFile - image file content
-   * @param isDetailedDescription - Whether to use the short or detailed description
    */
-  public sendUserInput(userMessage: string, imageFile: File | null, isDetailedDescription: boolean = false) {
+  public sendUserInput(userMessage: string, imageFile: File | null) {
     const trimmedInput: string = userMessage
       .trim()
       .replace(/[\r\n]+/g, ' ')
@@ -172,7 +170,6 @@ export class ChatAssistantComponent {
     const formData = new FormData();
     formData.append('userMessage', trimmedInput);
     formData.append('image', imageFileData);
-    formData.append('isDetailedDescription', String(isDetailedDescription));
     formData.append('lang', String(this.translateService.currentLang));
 
     this.chatAssistantService.sendUserInput(formData, this.threadId).subscribe({

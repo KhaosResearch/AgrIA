@@ -3,9 +3,14 @@ export interface IFindParcelResponse {
   geometry: IParcelGeometry;
   imagePath: string;
   metadata: IParcelMetadata;
-  isDetailedDescription: boolean;
   hasBeenDescribed: boolean;
   parcelInfo: string;
+  /**
+   * Opt-in for the combined "Eco-regime + PAC application assist": when true,
+   * the backend runs the cap_application_assist node right after the parcel
+   * report passes validation.
+   */
+  capAssist: boolean;
 }
 
 export interface IParcelGeometry {

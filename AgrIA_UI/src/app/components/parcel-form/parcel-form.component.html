@@ -1,0 +1,85 @@
+<div class="parcel-form">
+  <p class="parcel-form-description">{{ 'parcelForm.description' | translate }}</p>
+  @if (land_uses.length > 0) {
+    <table>
+      <thead>
+        <tr>
+          <th>{{ 'parcelForm.header.landUse' | translate }}</th>
+          <th>{{ 'parcelForm.header.surface' | translate }}</th>
+          <th>{{ 'parcelForm.header.irrigation' | translate }}</th>
+          <th>{{ 'parcelForm.header.slope' | translate }}</th>
+          <th class="remove-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of land_uses; track $index) {
+          <tr>
+            <td>
+              <select
+                class="table-input table-select"
+                [(ngModel)]="item.uso_sigpac"
+                (ngModelChange)="onFieldChange()"
+                [name]="'uso-' + $index">
+                <option value="">{{ 'parcelForm.landUsePlaceholder' | translate }}</option>
+                @for (type of objectKeys(groupedCropClassification); track type) {
+                  <optgroup [label]="type">
+                    @for (subtype of objectKeys(groupedCropClassification[type]); track subtype) {
+                      <option
+                        *ngFor="let crop of groupedCropClassification[type][subtype]"
+                        [value]="crop.class"
+                        [selected]="item.uso_sigpac === crop.class">
+                        {{ crop.class }} — {{ crop.name }}
+                      </option>
+                    }
+                  </optgroup>
+                }
+              </select>
+            </td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                class="table-input"
+                [(ngModel)]="item.superficie_admisible"
+                (ngModelChange)="onFieldChange()"
+                [name]="'surface-' + $index" />
+            </td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                class="table-input"
+                [(ngModel)]="item.coef_regadio"
+                (ngModelChange)="onFieldChange()"
+                [name]="'irrigation-' + $index" />
+            </td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                class="table-input"
+                [(ngModel)]="item.pendiente_media"
+                (ngModelChange)="onFieldChange()"
+                [name]="'slope-' + $index" />
+            </td>
+            <td class="remove-col">
+              <button type="button" class="remove-row-button" (click)="removeLandUse($index)">
+                {{ 'parcelForm.remove' | translate }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="parcel-form-empty">{{ 'parcelForm.description' | translate }}</p>
+  }
+  <button type="button" class="add-row-button" (click)="addLandUse()">
+    {{ 'parcelForm.add' | translate }}
+  </button>
+</div>

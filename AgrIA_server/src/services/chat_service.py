@@ -12,14 +12,17 @@ from run_agent import AIAgent
 
 from ..agent.graph import AGRIA_GRAPH as agent_graph
 from ..config.constants import (
-    FULL_DESC_TRIGGER,
     PDF_CONTEXT_HEADER,
     SHORT_DESC_TRIGGER,
     TEMP_DIR,
 )
 from ..config.llm_client import client, vlm_client
 from ..models.satellite_analyzer import SatelliteImageAnalyzer
-from ..utils.chat_utils import generate_image_context_data, save_image_and_get_path
+from ..utils.chat_utils import (
+    generate_image_context_data,
+    merge_form_land_uses,
+    save_image_and_get_path,
+)
 from ..utils.llm_utils import get_aux_image_description
 from ..utils.nodes_utils import load_prompt_asset
 from .ecoscheme_payments.main import get_ecoscheme_payments_data
@@ -29,7 +32,6 @@ logger = structlog.getLogger()
 
 def _generate_user_response_sync(
     user_input: str,
-    is_detailed_description: bool,
     lang: str,
     file=None,
     filename: str | None = None,
@@ -39,7 +41,6 @@ def _generate_user_response_sync(
     Sends user input to chat and retrieves output.
     Args:
         user_input (str): User input fron frontend.
-        is_detailed_description (bool): If `True`, give a detailed explanation.
         file: File content in bytes.
         filename (str): Name of the image file.
     Returns:
@@ -51,7 +52,7 @@ def _generate_user_response_sync(
             ext = os.path.splitext(filename)[-1]
             if ext in [".png", ".jpg", ".jpeg"]:
                 input_for_llm, image_context_prompt = get_image_description(
-                    file, filename, lang, is_detailed_description
+                    file, filename, lang
                 )
                 final_input = str(
                     "\n\n".join(
@@ -93,7 +94,6 @@ def _generate_user_response_sync(
 
 async def generate_user_response(
     user_input: str,
-    is_detailed_description: bool,
     lang: str,
     file=None,
     filename: str | None = None,
@@ -102,7 +102,6 @@ async def generate_user_response(
     return await asyncio.to_thread(
         _generate_user_response_sync,
         user_input,
-        is_detailed_description,
         lang,
         file,
         filename,
@@ -110,7 +109,7 @@ async def generate_user_response(
     )
 
 
-def get_image_description(file, filename, lang, is_detailed_description):
+def get_image_description(file, filename, lang):
     """
     Handles the image upload and description generation.
     """
@@ -121,9 +120,7 @@ def get_image_description(file, filename, lang, is_detailed_description):
         "en": "DATE: *No Data*\nLAND USE: *No Data*",
         "es": "FECHA: *Sin datos*\nCULTIVO: *Sin datos*",
     }
-    image_desc_prompt = (
-        FULL_DESC_TRIGGER + "\n" if is_detailed_description else SHORT_DESC_TRIGGER
-    )
+    image_desc_prompt = SHORT_DESC_TRIGGER
 
     image_desc_prompt += f"\n```{image_context_prompt[lang]}\n```"
 
@@ -231,9 +228,10 @@ def _get_parcel_description_sync(
     land_uses: list[dict],
     query: list[dict],
     image_filename: str,
-    is_detailed_description: bool = False,
     lang: str = "es",
     thread_id: str = "default_session",
+    cap_assist: bool = False,
+    form_land_uses: list[dict] | None = None,
 ) -> dict:
     """
     Handles the parcel information reading and description.
@@ -242,13 +240,20 @@ def _get_parcel_description_sync(
         land_uses (list[dict]): List of land uses present in the state.
         query (list[dict]): List all parcels' detailed info. present in the state.
         image_filename (str): Name of the image file.
-        is_detailed_description (bool): If True, generates a detailed description; otherwise, a short one.
         lang (str): Current interface language (`es`/ `en`).
+        thread_id (str): Conversation thread id.
+        cap_assist (bool): If True, the graph runs the combined eco-regime +
+            CAP application assist right after the report passes validation.
+        form_land_uses (list[dict] | None): User values from the chat form
+            (land use, surface, irrigation, slope) that override SIGPAC data.
     Returns:
         response (dict:{text:str, imagedesc:str}): Contains the text response and image description.
     """
     try:
         logger.info("Retrieveing parcel data...")
+        # The farmer's chat-form values are the source of truth for the assist:
+        # merge them into the SIGPAC land uses / query before building context.
+        land_uses, query = merge_form_land_uses(land_uses, query, form_land_uses)
         cleaned_land_uses = []
         for lu in land_uses:
             lu["uso_sigpac"] = lu.get("uso_sigpac", "").split("-")[0].strip()
@@ -263,9 +268,7 @@ def _get_parcel_description_sync(
             json.dump(json_data, f, indent=4)
 
         # Insert image context prompt and read image desc file
-        desc_trigger = (
-            FULL_DESC_TRIGGER if is_detailed_description else SHORT_DESC_TRIGGER
-        )
+        desc_trigger = SHORT_DESC_TRIGGER
         image_desc_prompt = f"\n```{image_context_data[lang]}\n```"
 
         image_indication_options = {
@@ -342,6 +345,9 @@ def _get_parcel_description_sync(
             # A new parcel invalidates the previous assessment: clear it so
             # cap_application does not inject a stale report from another parcel.
             "assessment_report": None,
+            # One-shot opt-in for the combined eco-regime + CAP application
+            # assist (consumed and reset by the cap_application_assist node).
+            "cap_assist": cap_assist,
         }
         config = {"configurable": {"thread_id": thread_id}}
         output_state = agent_graph.invoke(inputs, config=config)
@@ -363,9 +369,10 @@ async def get_parcel_description(
     land_uses: list[dict],
     query: list[dict],
     image_filename: str,
-    is_detailed_description: bool = False,
     lang: str = "es",
     thread_id: str = "default_session",
+    cap_assist: bool = False,
+    form_land_uses: list[dict] | None = None,
 ) -> dict:
     return await asyncio.to_thread(
         _get_parcel_description_sync,
@@ -373,7 +380,78 @@ async def get_parcel_description(
         land_uses,
         query,
         image_filename,
-        is_detailed_description,
+        lang,
+        thread_id,
+        cap_assist,
+        form_land_uses,
+    )
+
+
+def _send_form_land_uses_sync(
+    form_land_uses: list[dict],
+    lang: str = "es",
+    thread_id: str = "default_session",
+) -> dict:
+    """Inject the farmer's chat-form parcel data into the thread's state.
+
+    Used when the farmer fills in the chat parcel form *without* having loaded a
+    parcel from the parcel finder (e.g. they could not find their parcel). It
+    builds the same ``crop_metadata`` the parcel-description flow produces
+    (eco-scheme payments data derived from the land uses / irrigation / slope
+    values) and stores it in the thread via ``update_state``. The
+    ``cap_application_assist`` node then reads ``crop_metadata`` as usual when
+    the farmer presses "Rellenar solicitud".
+
+    Args:
+        form_land_uses (list[dict]): User values from the chat form, each with
+            ``uso_sigpac``, ``superficie_admisible``, ``coef_regadio`` and
+            ``pendiente_media``.
+        lang (str): Current interface language (`es`/`en`).
+        thread_id (str): Conversation thread id.
+
+    Returns:
+        dict: ``{"injected": bool}`` — whether the data was stored.
+    """
+    if not form_land_uses:
+        return {"injected": False}
+
+    # Reuse the same land-use / query merge the parcel flow uses so the form
+    # values become the source of truth (they override any SIGPAC data).
+    land_uses, query = merge_form_land_uses([], [], form_land_uses)
+    cleaned_land_uses = []
+    for lu in land_uses:
+        lu["uso_sigpac"] = lu.get("uso_sigpac", "").split("-")[0].strip()
+        cleaned_land_uses.append(lu)
+
+    image_context_data = generate_image_context_data("N/A", cleaned_land_uses, query)
+    json_data = get_ecoscheme_payments_data(image_context_data[lang], lang)
+
+    config = {"configurable": {"thread_id": thread_id}}
+    agent_graph.update_state(
+        config,
+        {
+            "crop_metadata": json_data,
+            # A manual form entry invalidates any previous assessment so the
+            # assist does not inject a stale report from another parcel.
+            "assessment_report": None,
+        },
+    )
+    logger.info(
+        "send_form_land_uses: injected crop_metadata for thread",
+        thread_id=thread_id,
+        land_uses=len(cleaned_land_uses),
+    )
+    return {"injected": True}
+
+
+async def send_form_land_uses(
+    form_land_uses: list[dict],
+    lang: str = "es",
+    thread_id: str = "default_session",
+) -> dict:
+    return await asyncio.to_thread(
+        _send_form_land_uses_sync,
+        form_land_uses,
         lang,
         thread_id,
     )

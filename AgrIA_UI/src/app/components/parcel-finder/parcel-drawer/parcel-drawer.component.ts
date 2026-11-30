@@ -98,8 +98,6 @@ export class ParcelDrawerComponent {
   };
   // Selected parcel response information
   protected selectedParcelInfo: IFindParcelResponse | null = null;
-  // Detailed description flag
-  protected isDetailedDescription: boolean = false;
   // Valid input flag
   protected isValidInput: WritableSignal<boolean> = signal(true);
   // Max Loading Time

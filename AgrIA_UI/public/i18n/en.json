@@ -137,7 +137,7 @@
     "previewAlt": "Parcel Image",
     "uploadImageAlt": "Upload image",
     "removeImageAlt": "Remove uploaded image",
-    "detailedDescription": "Detailed description.",
+    "capAssist": "Eco-regime + PAC application assist.",
     "confirmParcel": "Confirm Parcel",
     "tab": {
       "finder": "Search by cadastral reference.",
@@ -216,6 +216,20 @@
       "loading": "Loading..."
     }
   },
+  "parcelForm": {
+    "title": "Parcel data (land use, irrigation & slope)",
+    "description": "Confirm or correct the values below; the eco-regime + CAP application assist uses them.",
+    "header": {
+      "landUse": "Land use (SIGPAC)",
+      "surface": "Surface (ha)",
+      "irrigation": "Irrigation coef. (%)",
+      "slope": "Slope coef. (%)"
+    },
+    "landUsePlaceholder": "-",
+    "add": "Add land use",
+    "remove": "Remove",
+    "invalidNumeric": "Invalid numeric value. Please check the highlighted fields and try again."
+  },
   "chat": {
     "uploadImage": {
       "title": "Image",
@@ -240,6 +254,8 @@
       "getSuggestionButtonTitle": "Get a suggested prompt from the reply.",
       "detailedImageDescription": "Detailed image description.",
       "capHint": "You can ask me about eco-schemes, CAP rules, or ask me to help you fill in your aid application.",
+      "rellenarSolicitudButton": "Fill in application",
+      "rellenarSolicitudButtonTitle": "Get help filling in your Eco-scheme aid application.",
       "showFormButton": "My application",
       "showFormButtonTitle": "View the status of your aid application.",
       "pauseFormButton": "Pause",
@@ -247,7 +263,7 @@
       "cancelFormButton": "Cancel",
       "cancelFormButtonTitle": "Cancel and clear your application.",
       "capToggle": "Eco-scheme application help",
-      "capActionsTitle": "Use these buttons to get help with an Eco-scheme aid application"
+      "capActionsTitle": "Use this button to get help with an Eco-scheme aid application"
     },
     "navigationButton": {
       "title": "Navigate to parcel finder view.",
@@ -294,7 +310,9 @@
         "load-parcel-finder-data-success": "Loaded parcel data successfully!",
         "suggestion-info": "Getting suggested input...",
         "suggestion-error": "Error when getting suggestion:",
-        "suggestion-success": "Suggestion loaded successfully!"
+        "suggestion-success": "Suggestion loaded successfully!",
+        "send-form-land-uses-error": "Error sending form data:",
+        "form-invalid-values": "There are invalid values in the form. Check surfaces (≥ 0) and percentages (0-100)."
       },
       "chat-assistant": {
         "assistant-error": "Error while getting a response:\n"
