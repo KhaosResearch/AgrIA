@@ -21,11 +21,3 @@ export interface ParcelFormLandUse {
 export interface ParcelFormData {
   land_uses: ParcelFormLandUse[];
 }
-
-/**
- * SIGPAC land-use codes for which the slope coefficient is meaningful (woody
- * crops). The backend only applies slope to these, so the form highlights the
- * slope column for them. Shared here so both the parcel drawer and the chat
- * parcel form reference the same list.
- */
-export const WOODY_CROPS_LIST = ['OV', 'VI', 'TA', 'OL', 'FR', 'VO'];
