@@ -89,7 +89,14 @@ def cap_application_assist_node(state: AgrIAState, client, model_name: str) -> d
 
     # Keep the recent conversational context so the assist can acknowledge the
     # farmer's latest words (e.g. the trigger that started the report).
-    history_init = get_recent_history(state.get("messages", [])[:-1], max_turns=6)
+    # Filter out the ###CAP_ASSIST### trigger message itself: it carries no
+    # semantic content and would only confuse the LLM.
+    raw_history = state.get("messages", [])[:-1]
+    filtered_history = [
+        m for m in raw_history
+        if "###CAP_ASSIST###" not in str(m.content)
+    ]
+    history_init = get_recent_history(filtered_history, max_turns=6)
 
     cap_chat = LocalChat(
         client=client,
@@ -99,15 +106,30 @@ def cap_application_assist_node(state: AgrIAState, client, model_name: str) -> d
         max_context_tokens=30000,
     )
 
-    user_prompt = (
-        f"Here is the parcel context I just assessed:\n{context_block}\n\n"
-        f"{cap_form_context}\n\n"
-        "Based on the assessment report and the parcel data above, give me the "
-        "combined eco-regime + CAP application assist: summarise which eco-scheme(s) "
-        "my parcel qualifies for and the expected payment, then tell me exactly which "
-        "fields of the Solicitud Única I need to fill in to claim it. Flag any data "
-        "that looks inconsistent or missing."
-    )
+    # Language-aware prompt: the system instruction already sets the language,
+    # but the user prompt must also be in the correct language so the LLM
+    # does not default to English when the context is sparse.
+    if lang == "es":
+        user_prompt = (
+            f"Aquí está el contexto de la parcela que acabo de evaluar:\n{context_block}\n\n"
+            f"{cap_form_context}\n\n"
+            "Basándote en el informe de evaluación y los datos de la parcela anteriores, "
+            "dame la asistencia combinada de ecorregímenes + solicitud PAC: resume para "
+            "cuál(es) ecorregímen(es) es elegible mi parcela y el pago esperado, y luego "
+            "dime exactamente qué campos de la Solicitud Única necesito rellenar para "
+            "solicitarlo. Señala cualquier dato que parezca inconsistente o faltante. "
+            "Responde SIEMPRE en español."
+        )
+    else:
+        user_prompt = (
+            f"Here is the parcel context I just assessed:\n{context_block}\n\n"
+            f"{cap_form_context}\n\n"
+            "Based on the assessment report and the parcel data above, give me the "
+            "combined eco-regime + CAP application assist: summarise which eco-scheme(s) "
+            "my parcel qualifies for and the expected payment, then tell me exactly which "
+            "fields of the Solicitud Única I need to fill in to claim it. Flag any data "
+            "that looks inconsistent or missing."
+        )
 
     response = cap_chat.send_message(user_prompt)
     logger.info(
