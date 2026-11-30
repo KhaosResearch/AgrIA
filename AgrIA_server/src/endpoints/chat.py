@@ -154,28 +154,30 @@ def _validate_form_land_uses(form_land_uses: list[dict]) -> list[dict]:
 
     Returns the cleaned list (possibly shorter than the input).
     """
+    def _coerce(row: dict, key: str) -> float | None:
+        value = row.get(key)
+        if value is None:
+            return None
+        try:
+            result = float(value)
+            return max(result, 0.0)
+        except (ValueError, TypeError):
+            return None
+
     cleaned = []
     for row in form_land_uses:
         uso = (row.get("uso_sigpac") or "").strip()
         if not uso or uso == "-":
             continue  # skip empty / placeholder rows
 
-        def _coerce(key: str) -> float | None:
-            value = row.get(key)
-            if value is None:
-                return None
-            try:
-                result = float(value)
-                return max(result, 0.0)
-            except (ValueError, TypeError):
-                return None
-
-        cleaned.append({
-            "uso_sigpac": uso,
-            "superficie_admisible": _coerce("superficie_admisible"),
-            "coef_regadio": _coerce("coef_regadio"),
-            "pendiente_media": _coerce("pendiente_media"),
-        })
+        cleaned.append(
+            {
+                "uso_sigpac": uso,
+                "superficie_admisible": _coerce(row, "superficie_admisible"),
+                "coef_regadio": _coerce(row, "coef_regadio"),
+                "pendiente_media": _coerce(row, "pendiente_media"),
+            }
+        )
     return cleaned
 
 
@@ -195,15 +197,13 @@ async def send_form_land_uses_endpoint(
     try:
         parsed_form_land_uses = json.loads(form_land_uses) if form_land_uses else []
         if not isinstance(parsed_form_land_uses, list):
-            raise ValueError("form_land_uses must be a JSON array")
+            raise TypeError("form_land_uses must be a JSON array")
         validated = _validate_form_land_uses(parsed_form_land_uses)
-        response = await send_form_land_uses(
-            validated, lang, thread_id
-        )
+        response = await send_form_land_uses(validated, lang, thread_id)
         return {"response": response}
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"Error sending form land uses:\t{e}")
         raise HTTPException(status_code=500, detail=str(e))
 
