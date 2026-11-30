@@ -5,6 +5,7 @@ import { LangChangeEvent, TranslateModule, TranslateService } from '@ngx-transla
 import { ParcelFormData, ParcelFormLandUse } from '../../models/parcel-form.model';
 import { ICropClassification } from '../../models/parcel-drawer.model';
 import { ParcelFinderService } from '../../services/parcel-finder.service/parcel-finder.service';
+import { NotificationService } from '../../services/notification.service/notification.service';
 import { Subscription } from 'rxjs';
 
 /**
@@ -39,6 +40,8 @@ export class ParcelFormComponent implements OnChanges {
   private parcelFinderService = inject(ParcelFinderService);
   // Translation service (for the current language and change events)
   private translateService = inject(TranslateService);
+  // Notification service (for showing validation errors)
+  private notificationService = inject(NotificationService);
   // Subscription handler
   private subscription = new Subscription();
 
@@ -116,8 +119,83 @@ export class ParcelFormComponent implements OnChanges {
     }
   }
 
-  /** Notify the host of the current form values. */
+  /**
+   * Clamp a numeric field value to the valid range [min, max].
+   * Returns null for empty / non-numeric input so the backend receives
+   * a proper null instead of an empty string.
+   */
+  private clampNumeric(value: unknown, min: number, max: number): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const num = typeof value === 'number' ? value : parseFloat(String(value));
+    if (Number.isNaN(num)) return null;
+    return Math.min(Math.max(num, min), max);
+  }
+
+  /**
+   * Check whether a raw value is a valid, finite number within [min, max].
+   * Returns false for null/undefined/empty (those are "not filled in" and
+   * are allowed), and for any value that cannot be parsed as a number or
+   * falls outside the range.
+   */
+  private isOutOfRange(value: unknown, min: number, max: number): boolean {
+    if (value === null || value === undefined || value === '') return false;
+    const num = typeof value === 'number' ? value : parseFloat(String(value));
+    if (Number.isNaN(num) || !Number.isFinite(num)) return true;
+    return num < min || num > max;
+  }
+
+  /**
+   * Returns true if any row has a numeric field that is not a valid number
+   * or falls outside its allowed range. Used by the host as a final guard
+   * before sending data to the backend.
+   */
+  public hasInvalidValues(): boolean {
+    return this.land_uses.some(row =>
+      this.isOutOfRange(row.superficie_admisible, 0, Infinity) ||
+      this.isOutOfRange(row.coef_regadio, 0, 100) ||
+      this.isOutOfRange(row.pendiente_media, 0, 100)
+    );
+  }
+
+  /**
+   * Returns true if the raw value is non-empty but not a valid, finite
+   * number (e.g. the user typed "--54546" and the browser kept the string).
+   * Null / undefined / empty string are "not filled in" and are NOT invalid.
+   */
+  private isUnparseable(value: unknown): boolean {
+    if (value === null || value === undefined || value === '') return false;
+    const num = typeof value === 'number' ? value : parseFloat(String(value));
+    return Number.isNaN(num) || !Number.isFinite(num);
+  }
+
+  /**
+   * Sanitise all numeric fields in the form rows: clamp to valid ranges and
+   * convert empty strings to null. Mutates the rows in place.
+   *
+   * Before clamping, checks whether any field holds a raw value that is not
+   * a valid number (e.g. "--54546"). If so, the field is reset to null and
+   * a notification is shown so the farmer knows to re-enter the value.
+   */
+  private sanitizeRows(): void {
+    let hadUnparseable = false;
+    for (const row of this.land_uses) {
+      if (this.isUnparseable(row.superficie_admisible) ||
+          this.isUnparseable(row.coef_regadio) ||
+          this.isUnparseable(row.pendiente_media)) {
+        hadUnparseable = true;
+      }
+      row.superficie_admisible = this.clampNumeric(row.superficie_admisible, 0, Infinity);
+      row.coef_regadio = this.clampNumeric(row.coef_regadio, 0, 100);
+      row.pendiente_media = this.clampNumeric(row.pendiente_media, 0, 100);
+    }
+    if (hadUnparseable) {
+      this.notificationService.showNotification('parcelForm.invalidNumeric', '', 'error', 6000);
+    }
+  }
+
+  /** Notify the host of the current form values (after clamping). */
   protected onFieldChange(): void {
+    this.sanitizeRows();
     this.formChange.emit({ land_uses: this.land_uses });
   }
 

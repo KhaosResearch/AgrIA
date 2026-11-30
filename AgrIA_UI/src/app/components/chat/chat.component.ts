@@ -41,6 +41,7 @@ export class ChatComponent {
   public isLoading: WritableSignal<boolean> = signal(false);
 
   @ViewChild(ChatAssistantComponent) chatAssistant!: ChatAssistantComponent;
+  @ViewChild(ParcelFormComponent) parcelForm!: ParcelFormComponent;
 
   // Service to communicate parcel info from parcel finder to chat
   private parcelFinderService = inject(ParcelFinderService);
@@ -330,6 +331,15 @@ export class ChatComponent {
       lang === 'es'
         ? 'Rellenar solicitud'
         : 'Fill in application';
+
+    // Final guard: ask the parcel-form component whether any field holds an
+    // unparseable or out-of-range value. The form clamps on every change,
+    // but this catches stale or programmatic values that bypassed the
+    // ngModelChange handler.
+    if (this.parcelForm?.hasInvalidValues()) {
+      this.notificationService.showNotification('chat.form-invalid-values', '', 'error', 8000);
+      return;
+    }
 
     // When there is no parcel loaded from the finder, inject the form values
     // into the thread so the assist node has crop_metadata to work with.

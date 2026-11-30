@@ -228,7 +228,8 @@
     },
     "landUsePlaceholder": "-",
     "add": "Añadir uso de suelo",
-    "remove": "Eliminar"
+    "remove": "Eliminar",
+    "invalidNumeric": "Valor numérico no válido. Revisa los campos marcados e inténtalo de nuevo."
   },
   "chat": {
     "uploadImage": {
@@ -313,7 +314,9 @@
       "load-parcel-finder-data-success": "¡Datos de la Parcela cargados con éxito!",
       "suggestion-info": "Obteniendo respuesta de sugerencia...",
       "suggestion-error": "Fallo al obtener sugerencia:",
-      "suggestion-success": "¡Sugerencia obtenida con éxito!"
+      "suggestion-success": "¡Sugerencia obtenida con éxito!",
+      "send-form-land-uses-error": "Error al enviar los datos del formulario:",
+      "form-invalid-values": "Hay valores inválidos en el formulario. Revisa las superficies (≥ 0) y los porcentajes (0-100)."
     },
     "chat-assistant": {
       "assistant-error": "Fallo al intentar consguir una respuesta:\n"

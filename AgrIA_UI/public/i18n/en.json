@@ -227,7 +227,8 @@
     },
     "landUsePlaceholder": "-",
     "add": "Add land use",
-    "remove": "Remove"
+    "remove": "Remove",
+    "invalidNumeric": "Invalid numeric value. Please check the highlighted fields and try again."
   },
   "chat": {
     "uploadImage": {
@@ -309,7 +310,9 @@
         "load-parcel-finder-data-success": "Loaded parcel data successfully!",
         "suggestion-info": "Getting suggested input...",
         "suggestion-error": "Error when getting suggestion:",
-        "suggestion-success": "Suggestion loaded successfully!"
+        "suggestion-success": "Suggestion loaded successfully!",
+        "send-form-land-uses-error": "Error sending form data:",
+        "form-invalid-values": "There are invalid values in the form. Check surfaces (≥ 0) and percentages (0-100)."
       },
       "chat-assistant": {
         "assistant-error": "Error while getting a response:\n"
