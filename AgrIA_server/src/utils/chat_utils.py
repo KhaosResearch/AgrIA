@@ -30,10 +30,31 @@ def save_image_and_get_path(file: UploadFile, filename: str) -> str:
     return filepath
 
 
+def _safe_float(value, default: float = 0.0) -> float:
+    """Convert a value to float, returning *default* on failure.
+
+    Handles ``None``, empty strings, placeholder strings like ``"-"`` and
+    non-numeric strings gracefully so that malformed form data never raises
+    a 500 error in the context-generation pipeline.
+    """
+    if value is None:
+        return default
+    try:
+        result = float(value)
+        # Clamp negative values to 0: surface, irrigation and slope are
+        # physically non-negative.
+        return max(result, 0.0)
+    except (ValueError, TypeError):
+        return default
+
+
 def generate_image_context_data(image_date, land_uses, query) -> str:
     """
     Retrieves image context data for prompt generation.
     Generates both English and Spanish versions and saves them as text files.
+
+    Rows whose ``uso_sigpac`` is empty, a placeholder (``"-"``) or missing are
+    skipped so that empty form rows never reach the LLM prompt.
 
     Args:
         image_date (str): Date of the image.
@@ -44,16 +65,24 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
         dict: {"es": str, "en": str} with Spanish and English context data.
     """
     try:
+        # Filter out rows with empty or placeholder land-use codes so the LLM
+        # never sees a "-" or blank row (which would confuse the parser and
+        # cause the model to fall back to English).
+        valid_land_uses = [
+            lu for lu in land_uses
+            if (lu.get("uso_sigpac") or "").strip() not in ("", "-")
+        ]
+
         # Define templates for both languages
         templates = {
             "es": {
-                "header": f"\nFECHA DE IMAGEN: {image_date}\nTIPOS DE USO DETECTADAS: {len(land_uses)}\n",
+                "header": f"\nFECHA DE IMAGEN: {image_date}\nTIPOS DE USO DETECTADAS: {len(valid_land_uses)}\n",
                 "parcel": "\n- Tipo de Uso: {type}\n- Superficie admisible (ha): {surface}\n- Coef. de Regadío: {irrigation}%\n",
                 "slope": "- Pendiente media: {slope}%\n",
                 "footer": "\nSUPERFICIE ADMISIBLE TOTAL (ha): {total}",
             },
             "en": {
-                "header": f"\nIMAGE DATE: {image_date}\nLAND USES DETECTED: {len(land_uses)}\n",
+                "header": f"\nIMAGE DATE: {image_date}\nLAND USES DETECTED: {len(valid_land_uses)}\n",
                 "parcel": "\n- Land Use: {type}\n- Eligible surface (ha): {surface}\n- Irrigation Coeficient: {irrigation}%\n",
                 "slope": "- Slope Coeficient: {slope}%\n",
                 "footer": "\nTOTAL ELIGIBLE SURFACE (ha): {total}",
@@ -63,9 +92,9 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
         results = {"es": templates["es"]["header"], "en": templates["en"]["header"]}
         total_surface = 0.0
 
-        for use in land_uses:
+        for use in valid_land_uses:
             land_use_type = use["uso_sigpac"]
-            surface = float(use.get("superficie_admisible") or use.get("dn_surface", 0))
+            surface = _safe_float(use.get("superficie_admisible") or use.get("dn_surface", 0))
 
             total_surface += surface
             irrigation_coef, slope_coef = get_coefficients(query, land_use_type)
@@ -129,11 +158,11 @@ def get_coefficients(query, land_use) -> float:
     for parcel in query:
         if parcel.get("uso_sigpac") == land_use:
             value = parcel.get("coef_regadio")
-            irrigation_coef += float(value) if value is not None else 0.0
+            irrigation_coef += _safe_float(value)
             # Get slope for woody crops only
             if land_use.split("-")[0].replace(" ", "") in woody_crops_list:
                 value = parcel.get("pendiente_media")
-                slope_coef += float(value) if value is not None else 0.0
+                slope_coef += _safe_float(value)
             parcels_with_land_use += 1
 
     mean_irrigation_coef = (
@@ -178,7 +207,9 @@ def merge_form_land_uses(
 
     for form_use in form_land_uses:
         uso = (form_use.get("uso_sigpac") or "").strip()
-        if not uso:
+        # Skip empty rows and placeholder values ("-") so they never reach
+        # the LLM prompt or the eco-scheme parser.
+        if not uso or uso == "-":
             continue
 
         surface = form_use.get("superficie_admisible")
