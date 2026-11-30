@@ -55,11 +55,12 @@ from typing import Any
 import structlog
 from langchain_core.messages import HumanMessage
 
-from ...utils.rag_utils import get_or_create_knowledge_base, query_knowledge_base
+from ....utils.rag_utils import get_or_create_knowledge_base, query_knowledge_base
 from ..common import (
     MODEL_REGISTRY,
     make_client,
     make_judge_client,
+    make_judge_embeddings,
     results_dir_for,
     run_metadata,
     save_csv,
@@ -71,6 +72,7 @@ from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import (
     AnswerCorrectness,
     AnswerRelevancy,
+    AnswerSimilarity,
     ContextPrecision,
     ContextRecall,
     Faithfulness,
@@ -136,7 +138,7 @@ def retrieve(collection, question: str) -> tuple[list[str], list[str]]:
 
 def run_case_answer(node_state: dict, client, model_name: str) -> str:
     """Run the production ``cap_query_node`` on a single-turn state."""
-    from ...agent.nodes.cap_query_node import cap_query_node
+    from ....agent.nodes.cap_query_node import cap_query_node
 
     update = cap_query_node(node_state, client, model_name)
     message = update["messages"][-1]
@@ -161,6 +163,7 @@ def retrieval_metrics(
             user_input=case["question"],
             retrieved_contexts=retrieved[i],
             reference_contexts=reference_contexts[i],
+            reference=case.get("reference_answer", ""),
         )
         for i, case in enumerate(cases)
     ]
@@ -216,10 +219,20 @@ def generation_metrics(
     ]
     dataset = EvaluationDataset(samples=samples)
     judge = LangchainLLMWrapper(make_judge_client())
+    emb = make_judge_embeddings()
     result = evaluate(
         dataset,
-        metrics=[Faithfulness(), AnswerRelevancy(), AnswerCorrectness()],
+        metrics=[
+            Faithfulness(llm=judge),
+            AnswerRelevancy(llm=judge, embeddings=emb),
+            AnswerCorrectness(
+                llm=judge,
+                embeddings=emb,
+                answer_similarity=AnswerSimilarity(embeddings=emb),
+            ),
+        ],
         llm=judge,
+        embeddings=emb,
         show_progress=False,
     )
     summary = result.to_pandas()
@@ -238,7 +251,7 @@ def evaluate_model(
     retrieval_only: bool = False,
 ) -> dict[str, Any]:
     """Run the full pipeline for one model and persist every artefact."""
-    from ...agent.nodes.cap_query_node import cap_query_node  # noqa: F401  (import check)
+    from ....agent.nodes.cap_query_node import cap_query_node  # noqa: F401  (import check)
 
     collection = get_or_create_knowledge_base(reset_database=False)
     reference_contexts = build_reference_contexts(collection, cases)

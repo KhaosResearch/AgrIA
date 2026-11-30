@@ -89,6 +89,46 @@ def make_judge_client(
     )
 
 
+def make_judge_embeddings() -> Any:
+    """Embedding function for RAGAS metrics that need one (AnswerRelevancy,
+    AnswerCorrectness).
+
+    RAGAS requires a ``BaseRagasEmbeddings`` object (with async ``aembed_documents``).
+    We wrap the same ONNX all-MiniLM-L6-v2 model that the production ChromaDB
+    collection uses, so no external API key or heavy dependency is needed.
+    """
+    import asyncio
+
+    from chromadb.utils import embedding_functions
+    from ragas.embeddings.base import BaseRagasEmbeddings
+
+    class _ChromaRagasEmbeddings(BaseRagasEmbeddings):
+        """RAGAS-compatible embeddings wrapping ChromaDB's ONNX model."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            from ragas.run_config import RunConfig
+
+            self.run_config = RunConfig()
+            self._fn = embedding_functions.DefaultEmbeddingFunction()
+
+        def embed_documents(self, texts: list[str]) -> list[list[float]]:
+            return self._fn(texts)
+
+        def embed_query(self, text: str) -> list[float]:
+            return self._fn([text])[0]
+
+        async def aembed_documents(self, texts: list[str]) -> list[list[float]]:
+            loop = asyncio.get_event_loop()
+            return await loop.run_in_executor(None, self._fn, texts)
+
+        async def aembed_query(self, text: str) -> list[float]:
+            loop = asyncio.get_event_loop()
+            return await loop.run_in_executor(None, self._fn, [text])[0]
+
+    return _ChromaRagasEmbeddings()
+
+
 # ---------------------------------------------------------------------------
 # Results
 # ---------------------------------------------------------------------------

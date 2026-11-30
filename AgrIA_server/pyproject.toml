@@ -53,6 +53,7 @@ dependencies = [
     "pyarrow>=25.0.1",
     "seaborn>=0.13.2",
     "ragas>=0.3.1",
+    "langchain-text-splitters>=0.3",
 ]
 [project.optional-dependencies]
 dev = [
