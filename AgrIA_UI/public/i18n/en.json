@@ -225,6 +225,7 @@
       "irrigation": "Irrigation coef. (%)",
       "slope": "Slope coef. (%)"
     },
+    "landUsePlaceholder": "-",
     "add": "Add land use",
     "remove": "Remove"
   },
@@ -252,6 +253,8 @@
       "getSuggestionButtonTitle": "Get a suggested prompt from the reply.",
       "detailedImageDescription": "Detailed image description.",
       "capHint": "You can ask me about eco-schemes, CAP rules, or ask me to help you fill in your aid application.",
+      "rellenarSolicitudButton": "Fill in application",
+      "rellenarSolicitudButtonTitle": "Get help filling in your Eco-scheme aid application.",
       "showFormButton": "My application",
       "showFormButtonTitle": "View the status of your aid application.",
       "pauseFormButton": "Pause",
@@ -259,7 +262,7 @@
       "cancelFormButton": "Cancel",
       "cancelFormButtonTitle": "Cancel and clear your application.",
       "capToggle": "Eco-scheme application help",
-      "capActionsTitle": "Use these buttons to get help with an Eco-scheme aid application"
+      "capActionsTitle": "Use this button to get help with an Eco-scheme aid application"
     },
     "navigationButton": {
       "title": "Navigate to parcel finder view.",

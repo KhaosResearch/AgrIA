@@ -226,6 +226,7 @@
       "irrigation": "Coef. Regadío (%)",
       "slope": "Coef. Pendiente (%)"
     },
+    "landUsePlaceholder": "-",
     "add": "Añadir uso de suelo",
     "remove": "Eliminar"
   },
@@ -254,6 +255,8 @@
       "getSuggestionButtonTitle": "Obtener una sugerencia de la respuesta.",
       "detailedImageDescription": "Descripción detallada de imagen.",
       "capHint": "Puedes preguntarme sobre ecorregímenes, normas de la PAC, o pedirme que te ayude a rellenar tu solicitud de ayuda.",
+      "rellenarSolicitudButton": "Rellenar solicitud",
+      "rellenarSolicitudButtonTitle": "Pide ayuda para rellenar tu solicitud de ayudas de Ecorregímenes.",
       "showFormButton": "Mi solicitud",
       "showFormButtonTitle": "Ver el estado de tu solicitud de ayuda.",
       "pauseFormButton": "Pausar",
@@ -261,7 +264,7 @@
       "cancelFormButton": "Cancelar",
       "cancelFormButtonTitle": "Cancelar y borrar tu solicitud.",
       "capToggle": "Ayuda con la solicitud de ecorregímenes",
-      "capActionsTitle": "Usa estos botones para pedir ayuda con una solicitud de ayudas de Ecorregímenes"
+      "capActionsTitle": "Usa este botón para pedir ayuda con una solicitud de ayudas de Ecorregímenes"
     },
     "navigationButton": {
       "title": "Volver a la vista del buscador de parcelas.",
