@@ -54,6 +54,7 @@ dependencies = [
     "seaborn>=0.13.2",
     "ragas>=0.3.1",
     "langchain-text-splitters>=0.3",
+    "ipykernel>=7.4.0",
 ]
 [project.optional-dependencies]
 dev = [
