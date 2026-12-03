@@ -135,8 +135,7 @@ def load_cases() -> list[dict[str, Any]]:
             }
         )
     if MANUAL_SET_PATH.exists():
-        for entry in json.loads(MANUAL_SET_PATH.read_text(encoding="utf-8")):
-            cases.append(entry)
+        cases.extend(json.loads(MANUAL_SET_PATH.read_text(encoding="utf-8")))
     return cases
 
 
@@ -258,4 +257,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
