@@ -90,20 +90,32 @@ def _valid_intent(value: object) -> str | None:
     return None
 
 
-def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
-    """
-    Hybrid Graph Router:
-    1. Fast-Path: Resumable CAP workflows and explicit system tags (zero LLM cost).
-    2. LLM Intent Classifier: Evaluates natural language phrasing via structured JSON.
+def route_with_confidence(state: AgrIAState, client, model_name: str) -> dict:
+    """Hybrid router that also exposes the classifier's confidence and token usage.
 
-    Returns the node name to run. On the LLM path, a detected second intent is
-    stored in `state["secondary_intent"]` so the primary node can also address it —
-    multi-intent without any topology change.
+    Returns a dict with:
+      - ``route``: the node name to run (identical to what the graph expects).
+      - ``primary``: the raw primary intent the classifier produced, *before* the
+        confidence threshold is applied, so eval harnesses can re-threshold.
+      - ``confidence``: classifier confidence in [0, 1]; None for fast-paths that
+        are confident by construction and for the empty/error paths.
+      - ``source``: ``fast_path`` | ``llm`` | ``llm_invalid`` | ``llm_error`` | ``empty``.
+      - ``usage``: the LLM call's ``usage_metadata`` (token counts) or None when no
+        LLM round-trip happened.
+
+    ``deterministic_router`` is a thin wrapper over this that returns only
+    ``route``, so the graph keeps its exact signature and behaviour.
     """
     messages = state.get("messages", [])
     if not messages:
         _log_routing("empty", "basic_chat", None)
-        return "basic_chat"
+        return {
+            "route": "basic_chat",
+            "primary": "basic_chat",
+            "confidence": None,
+            "source": "empty",
+            "usage": None,
+        }
 
     pending_action = state.get("pending_action") or ""
 
@@ -111,7 +123,13 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
     # topic; routing is deterministic and language-agnostic by construction.
     if pending_action.startswith(CAP_SLOT_PREFIX):
         _log_routing("fast_path", "cap_slot_guard", 1.0, slot=pending_action)
-        return "cap_slot_guard"
+        return {
+            "route": "cap_slot_guard",
+            "primary": "cap_slot_guard",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
 
     last_msg = messages[-1]
     text_content = str(last_msg.content).strip()
@@ -119,7 +137,13 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
     # Fast-Path 1: Empty input check
     if not text_content:
         _log_routing("fast_path", "basic_chat", 1.0)
-        return "basic_chat"
+        return {
+            "route": "basic_chat",
+            "primary": "basic_chat",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
 
     # Fast-Path 2: System tag check for report generation (both variants)
     if (
@@ -127,22 +151,52 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
         or "###DESCRIBE_LONG_IMAGE###" in text_content
     ):
         _log_routing("fast_path", "report_generator", 1.0)
-        return "report_generator"
+        return {
+            "route": "report_generator",
+            "primary": "report_generator",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
 
     # Fast-Path 3: CAP workflow command tags (injected by UI action buttons)
     # These bypass the LLM classifier entirely for deterministic routing.
     if "###CAP_STATUS###" in text_content:
         _log_routing("fast_path", "cap_form_status", 1.0)
-        return "cap_form_status"
+        return {
+            "route": "cap_form_status",
+            "primary": "cap_form_status",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
     if "###CAP_PAUSE###" in text_content:
         _log_routing("fast_path", "cap_slot_guard", 1.0)
-        return "cap_slot_guard"
+        return {
+            "route": "cap_slot_guard",
+            "primary": "cap_slot_guard",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
     if "###CAP_CANCEL###" in text_content:
         _log_routing("fast_path", "clear_cap_workflow", 1.0)
-        return "clear_cap_workflow"
+        return {
+            "route": "clear_cap_workflow",
+            "primary": "clear_cap_workflow",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
     if "###CAP_ASSIST###" in text_content:
         _log_routing("fast_path", "cap_application_assist", 1.0)
-        return "cap_application_assist"
+        return {
+            "route": "cap_application_assist",
+            "primary": "cap_application_assist",
+            "confidence": 1.0,
+            "source": "fast_path",
+            "usage": None,
+        }
 
     # Fallback: LLM Intent Classifier
     try:
@@ -162,6 +216,7 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
         )
 
         response_wrapper = classifier_chat.send_message(user_prompt)
+        usage = getattr(response_wrapper, "usage_metadata", None)
         data = _parse_router_json(response_wrapper.text)
 
         primary = _valid_intent(data.get("intent"))
@@ -169,7 +224,13 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
             # Unknown label: treat as a low-signal turn rather than a valid route.
             _log_routing("llm_invalid", "basic_chat", None, raw=str(data.get("intent")))
             state["secondary_intent"] = None
-            return "basic_chat"
+            return {
+                "route": "basic_chat",
+                "primary": None,
+                "confidence": None,
+                "source": "llm_invalid",
+                "usage": usage,
+            }
 
         try:
             confidence = float(data.get("confidence", 0.0))
@@ -187,17 +248,45 @@ def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
         if confidence < ROUTER_CONFIDENCE_THRESHOLD:
             # Not confident enough to commit to a label: ask, don't guess.
             state["secondary_intent"] = None
-            return "clarify"
+            return {
+                "route": "clarify",
+                "primary": primary,
+                "confidence": confidence,
+                "source": "llm",
+                "usage": usage,
+            }
 
         state["secondary_intent"] = secondary
-        return primary
+        return {
+            "route": primary,
+            "primary": primary,
+            "confidence": confidence,
+            "source": "llm",
+            "usage": usage,
+        }
 
     except Exception as e:  # noqa: BLE001
         # Distinguish a crash from a low-confidence verdict in the logs.
         logger.warning("router_classifier_failed", error=str(e))
         _log_routing("llm_error", "basic_chat", None, error=str(e))
         state["secondary_intent"] = None
-        return "basic_chat"
+        return {
+            "route": "basic_chat",
+            "primary": "basic_chat",
+            "confidence": None,
+            "source": "llm_error",
+            "usage": None,
+        }
+
+
+def deterministic_router(state: AgrIAState, client, model_name: str) -> str:
+    """Hybrid Graph Router — returns only the node name to run.
+
+    Thin wrapper over :func:`route_with_confidence`, which also exposes the
+    classifier's confidence and token usage. The graph edge function only needs
+    the route, so it keeps its original ``-> str`` signature and behaviour.
+    """
+    return route_with_confidence(state, client, model_name)["route"]
 
 
 def clear_cap_workflow(state: AgrIAState) -> dict:
