@@ -67,3 +67,34 @@ dev = [
 [tool.uv.sources]
 sen2sr-tools = { git = "https://github.com/KhaosResearch/sen2sr-tools.git", rev = "dev" }
 sigpac-tools = { git = "https://github.com/KhaosResearch/sigpac-tools.git", rev = "dev" }
+
+[tool.ruff]
+# Ruff configuration: essential rules only (no arbitrary style).
+# Detects real errors (syntax, undefined variables, unused imports, performance)
+# without enforcing subjective style choices.
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Select only the rules that matter:
+#   E: pycodestyle errors (syntax, indentation, etc.)
+#   F: pyflakes (undefined variables, unused imports, etc.)
+#   I: isort (import ordering)
+#   UP: pyupgrade (obsolete syntax, e.g. `typing.List` -> `list`)
+#   PERF: performance (inefficient loops, etc.)
+select = ["E", "F", "I", "UP", "PERF"]
+
+# Ignore rules that are too noisy or subjective:
+#   E501: line too long (we use line-length = 100, but don't fail on it)
+#   E731: do not assign a lambda expression (sometimes useful)
+#   PERF401: use a list comprehension (sometimes less readable)
+ignore = ["E501", "E731", "PERF401"]
+
+[tool.ruff.format]
+# Use double quotes (consistent with the rest of the codebase).
+quote-style = "double"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+]

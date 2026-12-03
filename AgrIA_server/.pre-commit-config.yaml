@@ -1,0 +1,16 @@
+# Pre-commit hooks: run Ruff automatically before each commit.
+# This ensures that linting errors are caught locally before they reach CI.
+#
+# Setup (one-time):
+#   uv run pre-commit install
+#
+# The hook will now run Ruff on every commit and auto-fix what it can.
+# If there are unfixable errors, the commit will be blocked.
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.20
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
