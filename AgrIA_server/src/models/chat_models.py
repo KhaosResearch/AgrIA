@@ -212,15 +212,25 @@ class LocalChat:
             # Append model response back into memory tracking
             self.history.add_message(AIMessage(content=response.content))
 
-            # Replicate the `.text` attribute behavior to prevent code breaking downstream
+            # Replicate the `.text` attribute behavior to prevent code breaking
+            # downstream. ``usage_metadata`` (prompt/completion/total tokens) is
+            # carried through so the eval harnesses can measure cost per turn.
             class ResponseWrapper:
-                def __init__(self, text):
+                def __init__(
+                    self, text, usage_metadata=None, response_metadata=None
+                ):
                     self.text = text
+                    self.usage_metadata = usage_metadata
+                    self.response_metadata = response_metadata
 
                 def __str__(self):
                     return self.text
 
-            return ResponseWrapper(response.content)
+            return ResponseWrapper(
+                response.content,
+                usage_metadata=getattr(response, "usage_metadata", None),
+                response_metadata=getattr(response, "response_metadata", None),
+            )
         except openai.BadRequestError as e:
             msg = str(e).lower()
 
