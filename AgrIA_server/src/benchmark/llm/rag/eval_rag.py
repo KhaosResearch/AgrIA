@@ -54,18 +54,6 @@ from typing import Any
 
 import structlog
 from langchain_core.messages import HumanMessage
-
-from ....utils.rag_utils import get_or_create_knowledge_base, query_knowledge_base
-from ..common import (
-    MODEL_REGISTRY,
-    make_client,
-    make_judge_client,
-    make_judge_embeddings,
-    results_dir_for,
-    run_metadata,
-    save_csv,
-    save_json,
-)
 from ragas import evaluate
 from ragas.dataset_schema import EvaluationDataset, SingleTurnSample
 from ragas.llms import LangchainLLMWrapper
@@ -76,6 +64,18 @@ from ragas.metrics import (
     ContextPrecision,
     ContextRecall,
     Faithfulness,
+)
+
+from ....utils.rag_utils import get_or_create_knowledge_base
+from ..common import (
+    MODEL_REGISTRY,
+    make_client,
+    make_judge_client,
+    make_judge_embeddings,
+    results_dir_for,
+    run_metadata,
+    save_csv,
+    save_json,
 )
 
 logger = structlog.get_logger(__name__)
@@ -93,9 +93,7 @@ def load_eval_set(path: Path = EVAL_SET_PATH) -> list[dict[str, Any]]:
     return cases
 
 
-def build_reference_contexts(
-    collection, cases: list[dict[str, Any]]
-) -> list[list[str]]:
+def build_reference_contexts(collection, cases: list[dict[str, Any]]) -> list[list[str]]:
     """Map each case's ``relevant_sources`` (file names) to the exact KB chunks.
 
     RAGAS ``reference_contexts`` must be the passages that contain the answer,
@@ -298,9 +296,7 @@ def evaluate_model(
 
     summary: dict[str, Any] = {
         "model": model_name,
-        "retrieval": retrieval_metrics(
-            cases, retrieved, retrieved_files, reference_contexts
-        ),
+        "retrieval": retrieval_metrics(cases, retrieved, retrieved_files, reference_contexts),
     }
     if not retrieval_only:
         summary["generation"] = generation_metrics(cases, retrieved, answers)
@@ -312,9 +308,7 @@ def evaluate_model(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="RAG evaluation harness (cap_query)")
     parser.add_argument("--model", choices=MODEL_REGISTRY, default=None)
-    parser.add_argument(
-        "--all-models", action="store_true", help="Run every model in the registry"
-    )
+    parser.add_argument("--all-models", action="store_true", help="Run every model in the registry")
     parser.add_argument("--limit", type=int, default=0, help="Only first N cases")
     parser.add_argument(
         "--retrieval-only",
@@ -342,9 +336,7 @@ def main() -> int:
     overall: dict[str, Any] = {}
     for model in models:
         out_dir = results_dir_for(f"rag_{model}")
-        summary = evaluate_model(
-            model, cases, out_dir, retrieval_only=args.retrieval_only
-        )
+        summary = evaluate_model(model, cases, out_dir, retrieval_only=args.retrieval_only)
         overall[model] = summary
         print(f"\n=== {model} ===")
         print(json.dumps(summary, ensure_ascii=False, indent=2))
@@ -355,4 +347,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

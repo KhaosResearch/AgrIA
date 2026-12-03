@@ -73,18 +73,14 @@ from ..common import (
 logger = structlog.get_logger(__name__)
 
 EVAL_SET_PATH = Path(__file__).parent / "router_eval_set.json"
-CI_SET_PATH = (
-    Path(__file__).resolve().parents[4] / "test" / "agent" / "router_eval_set.json"
-)
+CI_SET_PATH = Path(__file__).resolve().parents[4] / "test" / "agent" / "router_eval_set.json"
 
 
 def load_eval_set(path: Path = EVAL_SET_PATH) -> list[dict[str, Any]]:
     """Load the paper eval set; if absent, fall back to the CI seed set."""
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
-    logger.warning(
-        "router_eval_using_ci_seed_set", path=str(path), fallback=str(CI_SET_PATH)
-    )
+    logger.warning("router_eval_using_ci_seed_set", path=str(path), fallback=str(CI_SET_PATH))
     return json.loads(CI_SET_PATH.read_text(encoding="utf-8"))
 
 
@@ -117,9 +113,7 @@ def run_case(case: dict[str, Any], client, model_name: str) -> dict[str, Any]:
     return result
 
 
-def classification_report(
-    cases: list[dict[str, Any]], actuals: list[str]
-) -> dict[str, Any]:
+def classification_report(cases: list[dict[str, Any]], actuals: list[str]) -> dict[str, Any]:
     """Accuracy, macro-F1 and confusion matrix (pure python, no sklearn)."""
     labels = sorted({c["expected"] for c in cases} | set(actuals))
     matrix = {a: {b: 0 for b in labels} for a in labels}
@@ -137,11 +131,7 @@ def classification_report(
         fn = sum(matrix[label][other] for other in labels if other != label)
         precision = tp / (tp + fp) if tp + fp else 0.0
         recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = (
-            2 * precision * recall / (precision + recall)
-            if precision + recall
-            else 0.0
-        )
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
         f1s.append(f1)
         per_class[label] = {"precision": precision, "recall": recall, "f1": f1}
 
@@ -166,18 +156,12 @@ def _macro_f1(pairs: list[tuple[str, str]]) -> float:
         fn = sum(1 for e, a in pairs if e == label and a != label)
         precision = tp / (tp + fp) if tp + fp else 0.0
         recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = (
-            2 * precision * recall / (precision + recall)
-            if precision + recall
-            else 0.0
-        )
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
         f1s.append(f1)
     return sum(f1s) / len(f1s)
 
 
-def threshold_curve_points(
-    llm_cases: list[dict[str, Any]], step: float = 0.05
-) -> dict[str, Any]:
+def threshold_curve_points(llm_cases: list[dict[str, Any]], step: float = 0.05) -> dict[str, Any]:
     """Sweep the confidence threshold and report each operating point.
 
     This is the reliability/coverage frontier of the router's reject option:
@@ -201,9 +185,7 @@ def threshold_curve_points(
                 "threshold": round(t, 3),
                 "coverage": round(coverage, 4),
                 "reject_rate": round(1.0 - coverage, 4),
-                "accuracy_decided": round(correct / len(decided), 4)
-                if decided
-                else 0.0,
+                "accuracy_decided": round(correct / len(decided), 4) if decided else 0.0,
                 "macro_f1_decided": round(
                     _macro_f1([(c["expected"], c["primary"]) for c in decided]), 4
                 ),
@@ -215,9 +197,7 @@ def threshold_curve_points(
     return {"points": points, "n_llm_cases": total}
 
 
-def calibration_points(
-    llm_cases: list[dict[str, Any]], n_bins: int = 10
-) -> dict[str, Any]:
+def calibration_points(llm_cases: list[dict[str, Any]], n_bins: int = 10) -> dict[str, Any]:
     """Empirical accuracy per confidence bin (the calibration curve).
 
     A well-calibrated classifier's empirical accuracy in each bin should sit on
@@ -232,15 +212,12 @@ def calibration_points(
         in_bin = [
             c
             for c in llm_cases
-            if (lo <= c["confidence"] < hi)
-            or (b == n_bins - 1 and c["confidence"] == 1.0)
+            if (lo <= c["confidence"] < hi) or (b == n_bins - 1 and c["confidence"] == 1.0)
         ]
         if not in_bin:
             continue
         mean_conf = sum(c["confidence"] for c in in_bin) / len(in_bin)
-        empirical = (
-            sum(1 for c in in_bin if c["primary"] == c["expected"]) / len(in_bin)
-        )
+        empirical = sum(1 for c in in_bin if c["primary"] == c["expected"]) / len(in_bin)
         points.append(
             {
                 "bin": f"{lo:.1f}-{hi:.1f}",
@@ -252,9 +229,7 @@ def calibration_points(
     return {"points": points, "n_llm_cases": len(llm_cases), "n_bins": n_bins}
 
 
-def evaluate_model(
-    model_name: str, cases: list[dict[str, Any]], out_dir: Path
-) -> dict[str, Any]:
+def evaluate_model(model_name: str, cases: list[dict[str, Any]], out_dir: Path) -> dict[str, Any]:
     client = make_client(model_name)
     routes: list[str] = []
     latencies: list[float] = []
@@ -359,9 +334,7 @@ def evaluate_model(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Router evaluation harness")
     parser.add_argument("--model", choices=MODEL_REGISTRY, default=None)
-    parser.add_argument(
-        "--all-models", action="store_true", help="Run every model in the registry"
-    )
+    parser.add_argument("--all-models", action="store_true", help="Run every model in the registry")
     parser.add_argument("--limit", type=int, default=0, help="Only first N cases")
     parser.add_argument("--set", type=Path, default=EVAL_SET_PATH)
     return parser.parse_args()
@@ -388,4 +361,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

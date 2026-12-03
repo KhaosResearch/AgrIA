@@ -54,7 +54,6 @@ from langchain_core.messages import HumanMessage
 from ....utils.cap_form_utils import load_cap_slots, normalise_slots
 from ..common import (
     MODEL_REGISTRY,
-    extract_json_object,
     make_client,
     results_dir_for,
     run_metadata,
@@ -156,9 +155,7 @@ def generate_synthetic_cases(n: int, seed: int = 42) -> list[dict[str, Any]]:
             # Single-slot answer to the pending question.
             slot = rng.choice(slot_names)
             value = rng.choice(SYNTHETIC_VALUES.get(slot, ["valor de prueba"]))
-            message = rng.choice(SYNTHETIC_PHRASINGS).format(
-                slot=_slot_label(slot), value=value
-            )
+            message = rng.choice(SYNTHETIC_PHRASINGS).format(slot=_slot_label(slot), value=value)
             expected_slots = normalise_slots({slot: value})
             expected_cls = "answer" if expected_slots else "missing_information"
             pending = f"AWAITING_SLOT:{slot}"
@@ -167,9 +164,7 @@ def generate_synthetic_cases(n: int, seed: int = 42) -> list[dict[str, Any]]:
             s1, s2 = rng.sample(slot_names, 2)
             v1 = rng.choice(SYNTHETIC_VALUES.get(s1, ["a"]))
             v2 = rng.choice(SYNTHETIC_VALUES.get(s2, ["b"]))
-            message = (
-                f"{_slot_label(s1)}: {v1}, y el {_slot_label(s2)} es {v2}"
-            )
+            message = f"{_slot_label(s1)}: {v1}, y el {_slot_label(s2)} es {v2}"
             expected_slots = normalise_slots({s1: v1, s2: v2})
             expected_cls = "missing_information"
             pending = f"AWAITING_SLOT:{s1}"
@@ -206,9 +201,7 @@ def load_manual_cases(path: Path = MANUAL_SET_PATH) -> list[dict[str, Any]]:
     return cases
 
 
-def run_case(
-    case: dict[str, Any], client, model_name: str
-) -> tuple[str, dict, float, bool]:
+def run_case(case: dict[str, Any], client, model_name: str) -> tuple[str, dict, float, bool]:
     """Run one case through the production guard node.
 
     Returns ``(classification, extracted_slots, elapsed, used_fallback)``.
@@ -248,9 +241,7 @@ def slot_prf(expected: dict, predicted: dict) -> dict[str, float]:
     return {"precision": precision, "recall": recall, "f1": f1}
 
 
-def evaluate_model(
-    model_name: str, cases: list[dict[str, Any]], out_dir: Path
-) -> dict[str, Any]:
+def evaluate_model(model_name: str, cases: list[dict[str, Any]], out_dir: Path) -> dict[str, Any]:
     from collections import Counter
 
     client = make_client(model_name)
@@ -325,9 +316,7 @@ def evaluate_model(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Slot-guard evaluation harness")
     parser.add_argument("--model", choices=MODEL_REGISTRY, default=None)
-    parser.add_argument(
-        "--all-models", action="store_true", help="Run every model in the registry"
-    )
+    parser.add_argument("--all-models", action="store_true", help="Run every model in the registry")
     parser.add_argument(
         "--synthetic",
         type=int,
@@ -366,5 +355,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-

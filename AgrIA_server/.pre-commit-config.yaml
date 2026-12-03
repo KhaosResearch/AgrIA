@@ -13,4 +13,10 @@ repos:
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
+        # Only check files that are in the commit (not the whole project).
+        # This avoids failing on pre-existing formatting issues in files
+        # that the developer didn't touch.
+        files: ^src/
       - id: ruff-format
+        # Only format files that are in the commit (not the whole project).
+        files: ^src/

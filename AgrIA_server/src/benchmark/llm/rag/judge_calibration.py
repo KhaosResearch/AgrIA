@@ -145,12 +145,12 @@ def cohen_kappa(gold: list[str], pred: list[str]) -> dict[str, Any]:
     for g, p in zip(gold, pred):
         if g in confusion and p in confusion[g]:
             confusion[g][p] += 1
-    agree = sum(confusion[l][l] for l in labels)
+    agree = sum(confusion[label][label] for label in labels)
     p_o = agree / n
     p_e = 0.0
-    for l in labels:
-        row = sum(confusion[l].values())  # gold == l
-        col = sum(confusion[g][l] for g in labels)  # pred == l
+    for label in labels:
+        row = sum(confusion[label].values())  # gold == label
+        col = sum(confusion[g][label] for g in labels)  # pred == label
         p_e += (row / n) * (col / n)
     kappa = (p_o - p_e) / (1.0 - p_e) if (1.0 - p_e) else 0.0
     return {
@@ -224,9 +224,7 @@ def evaluate(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Judge-calibration harness (Cohen's kappa)"
-    )
+    parser = argparse.ArgumentParser(description="Judge-calibration harness (Cohen's kappa)")
     parser.add_argument(
         "--model",
         choices=MODEL_REGISTRY,

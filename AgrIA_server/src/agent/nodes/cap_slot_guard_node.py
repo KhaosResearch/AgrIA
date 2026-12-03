@@ -106,9 +106,7 @@ def _fallback_alignment(state: AgrIAState, user_text: str) -> dict[str, Any]:
     }
 
 
-def cap_slot_guard_node(
-    state: AgrIAState, client: Any, model_name: str
-) -> dict[str, Any]:
+def cap_slot_guard_node(state: AgrIAState, client: Any, model_name: str) -> dict[str, Any]:
     """LangGraph Node: one cheap, tightly constrained LLM call that both
     classifies the user's reply and extracts any CAP slots it contains.
 
@@ -153,7 +151,7 @@ def cap_slot_guard_node(
             response = chat.send_message(user_payload)
             raw = getattr(response, "text", str(response))
             verdict = _parse_verdict(raw)
-        except Exception as exc:  # defensive: transport/provider failure  # noqa: BLE001
+        except Exception as exc:  # defensive: transport/provider failure
             logger.warning("cap_slot_guard_failed", error=str(exc))
             return {"cap_alignment": None}
 

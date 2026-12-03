@@ -63,9 +63,7 @@ def make_client(model_name: str | None = None, temperature: float = 0.6) -> Chat
     )
 
 
-def make_judge_client(
-    model_name: str | None = None, temperature: float = 0.0
-) -> ChatOpenAI:
+def make_judge_client(model_name: str | None = None, temperature: float = 0.0) -> ChatOpenAI:
     """Judge client for RAGAS.
 
     By default reuses the local endpoint and the production model. Set
@@ -263,9 +261,7 @@ def cost_for_usage(usage: dict | None, model_name: str) -> float:
     price = PRICING.get(model_name, DEFAULT_PRICING)
     prompt = int(usage.get("prompt_tokens", 0) or 0)
     completion = int(usage.get("completion_tokens", 0) or 0)
-    return (prompt / 1_000_000) * price["input"] + (
-        completion / 1_000_000
-    ) * price["output"]
+    return (prompt / 1_000_000) * price["input"] + (completion / 1_000_000) * price["output"]
 
 
 def percentile(values: list[float], p: float) -> float:
@@ -280,4 +276,3 @@ def percentile(values: list[float], p: float) -> float:
     hi = min(lo + 1, len(ordered) - 1)
     frac = rank - lo
     return float(ordered[lo] * (1 - frac) + ordered[hi] * frac)
-
