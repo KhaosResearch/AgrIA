@@ -30,13 +30,9 @@ logger = structlog.get_logger(__name__)
 #
 # Keep this list in sync with the endpoint's ``/v1/models`` output.
 MODEL_REGISTRY: list[str] = [
-    "ia-rapido-directo",  # current production model
-    "ia-rapido",
-    "ia-general",
-    "ia-codigo",
+    "Qwen3.6-35B-A3B",  # default model
     "Hermes-4.3-36B",
     "Qwen3.8-27B",
-    "Qwen3.6-35B-A3B",
 ]
 
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -219,4 +215,69 @@ def timed(fn):
         return result, time.perf_counter() - start
 
     return wrapper
+
+
+# ---------------------------------------------------------------------------
+# Cost accounting
+# ---------------------------------------------------------------------------
+# Reference prices in USD per 1M tokens (input, output). The models in
+# ``MODEL_REGISTRY`` are self-hosted (Ollama), so their *actual* cash cost is
+# zero; these figures are an API-equivalent reference so the cost numbers are
+# comparable to published cascade/routing work (e.g. FrugalGPT) and the paper
+# can state "X $ per 1k turns" in familiar terms. Edit to match the
+# hardware/electricity cost you actually attribute to the endpoint.
+PRICING: dict[str, dict[str, float]] = {
+    "Qwen3.6-35B-A3B": {"input": 0.50, "output": 1.50},
+    "Hermes-4.3-36B": {"input": 0.50, "output": 1.50},
+    "Qwen3.8-27B": {"input": 0.50, "output": 1.50},
+}
+# Fallback price for models not listed above.
+DEFAULT_PRICING = {"input": 0.50, "output": 1.50}
+
+
+def usage_tokens(usage: dict | None) -> dict[str, int]:
+    """Normalise a LangChain ``usage_metadata`` dict to prompt/completion/total.
+
+    Returns zeros when there is no usage (fast-paths make no LLM call).
+    """
+    if not usage:
+        return {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    prompt = int(usage.get("prompt_tokens", 0) or 0)
+    completion = int(usage.get("completion_tokens", 0) or 0)
+    total = int(usage.get("total_tokens", 0) or 0) or (prompt + completion)
+    return {
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "total_tokens": total,
+    }
+
+
+def cost_for_usage(usage: dict | None, model_name: str) -> float:
+    """USD cost of one LLM call given its ``usage_metadata`` and the model.
+
+    Returns 0.0 when there is no usage (fast-path). Uses the API-equivalent
+    reference price in ``PRICING`` (see the note above that block).
+    """
+    if not usage:
+        return 0.0
+    price = PRICING.get(model_name, DEFAULT_PRICING)
+    prompt = int(usage.get("prompt_tokens", 0) or 0)
+    completion = int(usage.get("completion_tokens", 0) or 0)
+    return (prompt / 1_000_000) * price["input"] + (
+        completion / 1_000_000
+    ) * price["output"]
+
+
+def percentile(values: list[float], p: float) -> float:
+    """Linear-interpolated percentile (0-100) without numpy/sklearn."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    if len(ordered) == 1:
+        return float(ordered[0])
+    rank = (p / 100.0) * (len(ordered) - 1)
+    lo = int(rank)
+    hi = min(lo + 1, len(ordered) - 1)
+    frac = rank - lo
+    return float(ordered[lo] * (1 - frac) + ordered[hi] * frac)
 
