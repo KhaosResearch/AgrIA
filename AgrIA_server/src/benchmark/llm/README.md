@@ -109,6 +109,38 @@ mock data (no LLM calls needed) and shows how to:
 
 Open it in Jupyter and run the cells to see the expected output format.
 
+### 5. Generating report evaluation cases
+
+The report harness (`eval_report.py`) loads cases from two sources:
+1. **Automatic**: Files matching `assets/LLM_assets/prompts/examples/*_example_*.json`.
+2. **Manual**: A curated set in `src/benchmark/llm/report/report_eval_set.json`.
+
+To generate cases from real SIGPAC data, the following script was used:
+
+```bash
+# Generate cases from a list of cadastral references
+uv run python scripts/generate_report_cases.py \
+    --references 14048A001001990000RM 26002A001000010000EQ 26002A001000010001EQ 41004A033000290000IG 46113A023000420000RL 06900A766000030000WA 45054A067000090000QA 43157A024000010000KE 34039A005000020000YQ 27020A319000010000QL 43022A037000430000JO 50074A045000370000KA 50074A014000730000KS 25015A501101860000RF 25142A002000430000BP 22121A007001610000UD 22145A011000110000PI 22061A018000530000GG 26002A004009350000EI 41079A057000020000JR 41012A018000030000TX 23086A02500051FA 23060A065002370000EX 29055A040000040000HL 41062A012001000000UQ 41062A012000960000UB \
+    --output src/benchmark/llm/report/report_eval_set.json
+```
+
+The script:
+1. Fetches parcel metadata and geometry from SIGPAC for each reference.
+2. Extracts land use data (crop types, areas, irrigation/slope coefficients).
+3. Calculates eligible eco-schemes and estimated payments using the project's
+   existing services (`ecoscheme_payments`).
+4. Saves the cases in the format expected by `eval_report.py`.
+
+**Note**: The cases are generated programmatically from real SIGPAC data, so
+they are "synthetic" in the sense that they are not hand-curated, but they are
+based on real parcel data. For a scientific publication, you may want to
+hand-curate a subset of cases to ensure they cover the full range of
+complexity (different crop types, eco-schemes, regions, etc.).
+
+**Requirements**:
+- SIGPAC API access (configured in `.env`).
+- The eco-scheme rules file (default: `assets/LLM_assets/prompts/examples/in_template.json`).
+
 ## Metrics & justification
 
 ### Router — `eval_router`
