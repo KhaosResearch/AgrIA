@@ -154,6 +154,7 @@ def _validate_form_land_uses(form_land_uses: list[dict]) -> list[dict]:
 
     Returns the cleaned list (possibly shorter than the input).
     """
+
     def _coerce(row: dict, key: str) -> float | None:
         value = row.get(key)
         if value is None:

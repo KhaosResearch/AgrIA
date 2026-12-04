@@ -43,7 +43,7 @@ dependencies = [
     "langgraph>=1.2.9",
     "pypdf>=6.14.2",
     "chromadb>=1.5.9",
-    "langchain-community>=0.4.2",
+    "langchain-community[google-vertex]>=0.3,<0.4",
     "openai==2.24.0",
     "hermes-agent>=0.19.0",
     "pymupdf>=1.28.2",
@@ -52,6 +52,9 @@ dependencies = [
     "duckdb>=1.5.6",
     "pyarrow>=25.0.1",
     "seaborn>=0.13.2",
+    "ragas>=0.3.1",
+    "langchain-text-splitters>=0.3",
+    "ipykernel>=7.4.0",
 ]
 [project.optional-dependencies]
 dev = [
@@ -64,3 +67,34 @@ dev = [
 [tool.uv.sources]
 sen2sr-tools = { git = "https://github.com/KhaosResearch/sen2sr-tools.git", rev = "dev" }
 sigpac-tools = { git = "https://github.com/KhaosResearch/sigpac-tools.git", rev = "dev" }
+
+[tool.ruff]
+# Ruff configuration: essential rules only (no arbitrary style).
+# Detects real errors (syntax, undefined variables, unused imports, performance)
+# without enforcing subjective style choices.
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Select only the rules that matter:
+#   E: pycodestyle errors (syntax, indentation, etc.)
+#   F: pyflakes (undefined variables, unused imports, etc.)
+#   I: isort (import ordering)
+#   UP: pyupgrade (obsolete syntax, e.g. `typing.List` -> `list`)
+#   PERF: performance (inefficient loops, etc.)
+select = ["E", "F", "I", "UP", "PERF"]
+
+# Ignore rules that are too noisy or subjective:
+#   E501: line too long (we use line-length = 100, but don't fail on it)
+#   E731: do not assign a lambda expression (sometimes useful)
+#   PERF401: use a list comprehension (sometimes less readable)
+ignore = ["E501", "E731", "PERF401"]
+
+[tool.ruff.format]
+# Use double quotes (consistent with the rest of the codebase).
+quote-style = "double"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+]

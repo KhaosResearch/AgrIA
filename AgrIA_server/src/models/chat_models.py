@@ -45,9 +45,7 @@ class LocalChat:
         total_tokens = 0
         for msg in messages:
             if isinstance(msg.content, str):
-                total_tokens += (
-                    len(msg.content) // 4
-                )  # Rough heuristic: 4 chars ~ 1 token
+                total_tokens += len(msg.content) // 4  # Rough heuristic: 4 chars ~ 1 token
             elif isinstance(msg.content, list):
                 for item in msg.content:
                     if item.get("type") == "text":
@@ -65,17 +63,13 @@ class LocalChat:
         formatted_history = []
         for m in messages_to_summarize:
             role = "User" if isinstance(m, HumanMessage) else "Assistant"
-            content = (
-                m.content if isinstance(m.content, str) else "[Multimodal Content]"
-            )
+            content = m.content if isinstance(m.content, str) else "[Multimodal Content]"
             formatted_history.append(f"{role}: {content}")
 
         history_text = "\n".join(formatted_history)
 
         system_prompt = "You are an expert chat summarizer. Retain crucial operational constraints, context, decisions, and facts."
-        instruction = (
-            "Summarize this historical chat segment efficiently in 150-250 words:"
-        )
+        instruction = "Summarize this historical chat segment efficiently in 150-250 words:"
 
         msg = [
             ("system", system_prompt),
@@ -185,9 +179,7 @@ class LocalChat:
     def send_message(self, content_input: str, retry_send: bool = True):
         # Format human message content based on input structure
         if isinstance(content_input, list):
-            formatted_content = [
-                self._process_input_item(item) for item in content_input
-            ]
+            formatted_content = [self._process_input_item(item) for item in content_input]
         else:
             formatted_content = [self._process_input_item(content_input)]
 
@@ -212,15 +204,23 @@ class LocalChat:
             # Append model response back into memory tracking
             self.history.add_message(AIMessage(content=response.content))
 
-            # Replicate the `.text` attribute behavior to prevent code breaking downstream
+            # Replicate the `.text` attribute behavior to prevent code breaking
+            # downstream. ``usage_metadata`` (prompt/completion/total tokens) is
+            # carried through so the eval harnesses can measure cost per turn.
             class ResponseWrapper:
-                def __init__(self, text):
+                def __init__(self, text, usage_metadata=None, response_metadata=None):
                     self.text = text
+                    self.usage_metadata = usage_metadata
+                    self.response_metadata = response_metadata
 
                 def __str__(self):
                     return self.text
 
-            return ResponseWrapper(response.content)
+            return ResponseWrapper(
+                response.content,
+                usage_metadata=getattr(response, "usage_metadata", None),
+                response_metadata=getattr(response, "response_metadata", None),
+            )
         except openai.BadRequestError as e:
             msg = str(e).lower()
 
