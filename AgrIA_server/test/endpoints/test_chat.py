@@ -97,9 +97,7 @@ def test_send_user_input_scenarios(
 ):
     # --- ARRANGE --- #
     # Prepare mockups
-    monkeypatch.setattr(
-        chat, "generate_user_response", lambda *args, **kwargs: expected_response
-    )
+    monkeypatch.setattr(chat, "generate_user_response", lambda *args, **kwargs: expected_response)
 
     # Prepare inputs
     data = {
@@ -188,9 +186,7 @@ def test_send_parcel_info_to_chat_scenarios(
     """Tests various scenarios for the /load-parcel-data-to-chat endpoint."""
 
     # --- ARRANGE --- #
-    monkeypatch.setattr(
-        chat, "get_parcel_description", lambda *args, **kwargs: expected_response
-    )
+    monkeypatch.setattr(chat, "get_parcel_description", lambda *args, **kwargs: expected_response)
 
     # --- ACT --- #
     response = client.post("/load-parcel-data-to-chat", data=input_data)

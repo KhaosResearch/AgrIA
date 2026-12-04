@@ -30,8 +30,7 @@ def _pdf_path_from(content: Any) -> str | None:
         for part in content:
             if isinstance(part, dict):
                 candidates.extend(
-                    part.get(key)
-                    for key in ("file_path", "path", "file", "document", "url")
+                    part.get(key) for key in ("file_path", "path", "file", "document", "url")
                 )
             elif isinstance(part, str):
                 candidates.append(part)
@@ -86,9 +85,7 @@ def _parse_slots(text: str) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def cap_document_inspector_node(
-    state: AgrIAState, client, model_name: str
-) -> dict[str, Any]:
+def cap_document_inspector_node(state: AgrIAState, client, model_name: str) -> dict[str, Any]:
     """LangGraph Node: extract CAP slots from an uploaded PDF.
 
     Extracted values land in `cap_alignment["slots"]`, the same structure the
@@ -156,17 +153,13 @@ def cap_document_inspector_node(
         verdict = _parse_slots(getattr(response, "text", str(response)))
         # The extractor answers with the guard's verdict shape, so the values
         # live under "slots"; parsing the wrapper directly would drop them all.
-        proposed = (
-            verdict.get("slots") if isinstance(verdict.get("slots"), dict) else verdict
-        )
+        proposed = verdict.get("slots") if isinstance(verdict.get("slots"), dict) else verdict
         slots = normalise_slots(proposed)
     except Exception as exc:  # defensive: transport/provider failure  # noqa: BLE001
         logger.warning("cap_pdf_extraction_failed", path=pdf_path, error=str(exc))
         return {"cap_alignment": None}
 
-    logger.info(
-        "cap_pdf_slots_extracted", count=len(slots), fields=sorted(slots.keys())
-    )
+    logger.info("cap_pdf_slots_extracted", count=len(slots), fields=sorted(slots.keys()))
 
     found = len(slots)
     if lang == "en":

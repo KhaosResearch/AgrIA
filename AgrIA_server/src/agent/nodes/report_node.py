@@ -28,18 +28,14 @@ def generate_report_node(state: AgrIAState, client, model_name: str) -> dict:
 
     # Align state key naming uniform checks
     visual_desc = (
-        state.get("visual_description")
-        or state.get("visual_desc")
-        or "No image data provided."
+        state.get("visual_description") or state.get("visual_desc") or "No image data provided."
     )
 
     # 1. Fetch our optimized base prompt template
     raw_instruction = load_prompt_template(lang, "REPORT.md")
 
     # Dynamic runtime string injection for localization constraints
-    system_instruction = raw_instruction.replace(
-        "{lang}", "Spanish" if lang == "es" else "English"
-    )
+    system_instruction = raw_instruction.replace("{lang}", "Spanish" if lang == "es" else "English")
 
     # Check state feedback
     feedback = state.get("correction_feedback")
@@ -119,7 +115,7 @@ if __name__ == "__main__":
     }
 
     json_filepath = BASE_PROMPTS_PATH / "examples/26002A001000010000EQ_example_es.json"
-    with open(json_filepath, "r", encoding="utf-8") as f:
+    with open(json_filepath, encoding="utf-8") as f:
         mock_state["crop_metadata"] = json.load(f)
 
     # Populating uniform visual data tags

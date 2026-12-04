@@ -69,9 +69,7 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
         # never sees a "-" or blank row (which would confuse the parser and
         # cause the model to fall back to English).
         valid_land_uses = [
-            lu
-            for lu in land_uses
-            if (lu.get("uso_sigpac") or "").strip() not in ("", "-")
+            lu for lu in land_uses if (lu.get("uso_sigpac") or "").strip() not in ("", "-")
         ]
 
         # Define templates for both languages
@@ -95,9 +93,7 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
 
         for use in valid_land_uses:
             land_use_type = use["uso_sigpac"]
-            surface = _safe_float(
-                use.get("superficie_admisible") or use.get("dn_surface", 0)
-            )
+            surface = _safe_float(use.get("superficie_admisible") or use.get("dn_surface", 0))
 
             total_surface += surface
             irrigation_coef, slope_coef = get_coefficients(query, land_use_type)
@@ -109,14 +105,10 @@ def generate_image_context_data(image_date, land_uses, query) -> str:
                     irrigation=round(irrigation_coef, 2),
                 )
                 if slope_coef > 0:
-                    results[lang] += templates[lang]["slope"].format(
-                        slope=round(slope_coef, 2)
-                    )
+                    results[lang] += templates[lang]["slope"].format(slope=round(slope_coef, 2))
 
         for lang in ["es", "en"]:
-            results[lang] += templates[lang]["footer"].format(
-                total=round(total_surface, 3)
-            )
+            results[lang] += templates[lang]["footer"].format(total=round(total_surface, 3))
             desc_file = TEMP_DIR / f"parcel_desc-{lang}.txt"
             logger.debug(f"Generating file: {desc_file}")
             with open(desc_file, "w") as file:
@@ -171,9 +163,7 @@ def get_coefficients(query, land_use) -> float:
     mean_irrigation_coef = (
         irrigation_coef / parcels_with_land_use if parcels_with_land_use > 0 else 0.0
     )
-    mean_slope_coef = (
-        slope_coef / parcels_with_land_use if parcels_with_land_use > 0 else 0.0
-    )
+    mean_slope_coef = slope_coef / parcels_with_land_use if parcels_with_land_use > 0 else 0.0
 
     return mean_irrigation_coef, mean_slope_coef
 

@@ -16,9 +16,7 @@ def generate_system_instructions(prompt_json_path: str = BM_PROMPT_LIST_FILE):
     # Upload files and read role and description files
     role_prompt = "You are AgrIA, an agricultural Imaging Assistant and your job is to classify fields and parcels based on their visual an written data into the different eco-schemes regimes if they fulfill the conditions. You will communicate in English os Spanish. Here is some more information on how to do the classification:\n"
     classification_data = load_prompt_from_json(PROMPT_LIST_FILE, "classification")
-    examples_data = load_prompt_from_json(
-        prompt_json_path, "examples", True, base_path=BM_DIR
-    )
+    examples_data = load_prompt_from_json(prompt_json_path, "examples", True, base_path=BM_DIR)
 
     # Compose system instructions from files' URI and role text data
     classification_instruction = (

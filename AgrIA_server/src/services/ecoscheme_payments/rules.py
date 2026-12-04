@@ -20,11 +20,7 @@ def get_ecoscheme_rules_data(rules_data_list) -> dict:
 
         rates = rule["Rates"]
         threshold_ha = str(rates["Threshold_ha"])
-        threshold = (
-            Decimal(threshold_ha)
-            if threshold_ha.replace(".", "", 1).isdigit()
-            else None
-        )
+        threshold = Decimal(threshold_ha) if threshold_ha.replace(".", "", 1).isdigit() else None
         pluri_applicable = rates.get("Pluriannuality") in ("Yes", "Applicable")
 
         base_rate_details = get_base_rate_details(rates, threshold)
@@ -47,9 +43,7 @@ def get_ecoscheme_rules_data(rules_data_list) -> dict:
     return eligible_schemes_by_land_use, non_eligible_uses
 
 
-def get_base_rate_details(
-    rates: dict, threshold: Decimal, keys: list | None = None
-) -> dict:
+def get_base_rate_details(rates: dict, threshold: Decimal, keys: list | None = None) -> dict:
     """Extracts and formats Tier/Flat rate details for both Peninsular and Insular areas."""
     if keys is None:
         keys = ["Peninsular", "Insular"]
@@ -60,16 +54,8 @@ def get_base_rate_details(
             continue  # Skip if rate type is missing
         if isinstance(key_rates, dict):
             # Tiered rates (Tier_1, Tier_2, Threshold_ha)
-            tier1 = (
-                0
-                if "/" in str(key_rates["Tier_1"])
-                else Decimal(str(key_rates["Tier_1"]))
-            )
-            tier2 = (
-                0
-                if "/" in str(key_rates["Tier_2"])
-                else Decimal(str(key_rates["Tier_2"]))
-            )
+            tier1 = 0 if "/" in str(key_rates["Tier_1"]) else Decimal(str(key_rates["Tier_1"]))
+            tier2 = 0 if "/" in str(key_rates["Tier_2"]) else Decimal(str(key_rates["Tier_2"]))
             base_rate_details[key] = {
                 "Tier_1": tier1,
                 "Tier_2": tier2,
@@ -78,9 +64,7 @@ def get_base_rate_details(
         else:
             # Flat rate
             # Handle potential string/Decimal conversion
-            flat_rate_value = (
-                key_rates if isinstance(key_rates, str) else Decimal(str(key_rates))
-            )
+            flat_rate_value = key_rates if isinstance(key_rates, str) else Decimal(str(key_rates))
             base_rate_details[key] = {"Flat": flat_rate_value}
 
     return base_rate_details

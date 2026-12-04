@@ -201,9 +201,7 @@ def generate_evalscript(
     mult = " * 255" if bit_scale == "UINT8" else ""
 
     # apply stretch for each band
-    out_expr = ", ".join(
-        [f"{stretch.replace('val', f'sample.{b}')}{mult}" for b in bands]
-    )
+    out_expr = ", ".join([f"{stretch.replace('val', f'sample.{b}')}{mult}" for b in bands])
 
     return f"""
 //VERSION=3

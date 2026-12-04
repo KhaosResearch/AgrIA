@@ -42,9 +42,7 @@ def _last_user_text(messages: list) -> str:
     content = messages[-1].content
     if isinstance(content, list):
         return " ".join(
-            part.get("text", "")
-            for part in content
-            if isinstance(part, dict) and "text" in part
+            part.get("text", "") for part in content if isinstance(part, dict) and "text" in part
         )
     return str(content)
 
@@ -154,9 +152,9 @@ def cap_application_node(state: AgrIAState, client, model_name: str) -> dict[str
     raw_instruction = load_prompt_asset("CAP_APPLICATION.md").replace(
         "{lang}", "Spanish" if lang == "es" else "English"
     )
-    cap_form_example = Path(
-        CAP_FORMS_PATH / "cap_form_redacted_JM_completed.md"
-    ).read_text(encoding="utf-8")
+    cap_form_example = Path(CAP_FORMS_PATH / "cap_form_redacted_JM_completed.md").read_text(
+        encoding="utf-8"
+    )
     cap_form_instructions = f"Use the following example of cap form for plant cover ecoscheme application to guide the user. Use the corresponding headers and options on the form to help the user apply for all calculated ecoschemes on their parcel:\n\n<cap_form_example>\n{cap_form_example}\n<cap_form_example>"
 
     system_instruction = f"{raw_instruction}\n\n<classification>\n{_load_ecoscheme_classification()}\n</classification>\n\n{cap_form_instructions}"

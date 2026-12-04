@@ -162,9 +162,7 @@ def run_case(case: dict[str, Any], client, model_name: str) -> tuple[str, float]
     return report, elapsed
 
 
-def evaluate_model(
-    model_name: str, cases: list[dict[str, Any]], out_dir: Path
-) -> dict[str, Any]:
+def evaluate_model(model_name: str, cases: list[dict[str, Any]], out_dir: Path) -> dict[str, Any]:
     client = make_client(model_name)
     reports_dir = out_dir / "reports"
     reports_dir.mkdir(exist_ok=True)
@@ -226,9 +224,7 @@ def evaluate_model(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Report evaluation harness")
     parser.add_argument("--model", choices=MODEL_REGISTRY, default=None)
-    parser.add_argument(
-        "--all-models", action="store_true", help="Run every model in the registry"
-    )
+    parser.add_argument("--all-models", action="store_true", help="Run every model in the registry")
     parser.add_argument("--limit", type=int, default=0, help="Only first N cases")
     return parser.parse_args()
 

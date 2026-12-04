@@ -36,15 +36,11 @@ def validate_report_node(state: AgrIAState) -> dict:
                 f"Missing critical metadata value: Total parcel area ({total_area} ha) must be explicitly stated."
             )
     elif "using last user message" not in generated_report.lower():
-        logger.warning(
-            "⚠️  No parcel land use metadata detected. Moving on with unvalid report..."
-        )
+        logger.warning("⚠️  No parcel land use metadata detected. Moving on with unvalid report...")
         i = len(messages) - 1
         usr_msg = None
         while i >= 0 and not usr_msg:
-            usr_msg = (
-                messages[i].content if isinstance(messages[i], HumanMessage) else None
-            )
+            usr_msg = messages[i].content if isinstance(messages[i], HumanMessage) else None
             i -= 1
         errors.append(
             f"Insert '_Using last user message as land use metadata..._<br>'at the beginning of the report and use this as metadata:\n<usr_msg>\n{usr_msg}\n</usr_msg>\n\nDo not include this in the report, only the requested insertion."
@@ -54,9 +50,7 @@ def validate_report_node(state: AgrIAState) -> dict:
 
     # Evaluate validation outcome
     if len(errors) > 0:
-        feedback_note = "CRITICAL CORRECTION REQUIRED:\n" + "\n".join(
-            f"- {err}" for err in errors
-        )
+        feedback_note = "CRITICAL CORRECTION REQUIRED:\n" + "\n".join(f"- {err}" for err in errors)
         logger.warning(feedback_note)
         return {"correction_feedback": feedback_note}
 

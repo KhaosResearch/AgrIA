@@ -13,9 +13,7 @@ def create_chat(
     chat_history: list[BaseMessage] | None = None,
 ):
     sys_instruction = (
-        generate_system_instructions()
-        if system_instruction is None
-        else system_instruction
+        generate_system_instructions() if system_instruction is None else system_instruction
     )
     chat_history = set_initial_history() if chat_history is None else chat_history
 

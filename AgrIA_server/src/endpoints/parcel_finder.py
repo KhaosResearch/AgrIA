@@ -32,7 +32,7 @@ async def load_parcel_description(lang: str = Form("es")):
         content = "..."
 
         if os.path.exists(parcel_desc_file):
-            with open(parcel_desc_file, "r", encoding="utf-8") as file:  # noqa: ASYNC230
+            with open(parcel_desc_file, encoding="utf-8") as file:  # noqa: ASYNC230
                 content = file.read()
         return {"response": content}
     except Exception as e:  # noqa: BLE001

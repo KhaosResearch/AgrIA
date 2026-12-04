@@ -97,9 +97,7 @@ def cap_form_status_node(state: AgrIAState) -> dict:
     status_map = {
         "collect": "in progress" if lang == "en" else "en curso",
         "paused": "paused" if lang == "en" else "en pausa",
-        "ready": "complete — ready to submit"
-        if lang == "en"
-        else "completa — lista para enviar",
+        "ready": "complete — ready to submit" if lang == "en" else "completa — lista para enviar",
         "cancelled": "cancelled" if lang == "en" else "cancelada",
     }
     status_text = status_map.get(cap_workflow, cap_workflow)

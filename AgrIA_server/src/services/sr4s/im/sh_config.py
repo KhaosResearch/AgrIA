@@ -20,6 +20,8 @@ config = SHConfig(use_defaults=True)
 config.sh_client_id = CLIENT_ID
 config.sh_client_secret = CLIENT_SECRET
 config.sh_base_url = "https://sh.dataspace.copernicus.eu"
-config.sh_token_url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+config.sh_token_url = (
+    "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+)
 
 config.save(CONFIG_NAME)

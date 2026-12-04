@@ -70,9 +70,7 @@ class ChatMemoryModel(BaseModel):
         message_data = {
             "timestamp": datetime.now().isoformat(),
             "role": role,
-            "content": content[
-                :1500
-            ],  # Increase message length limit for use case testing
+            "content": content[:1500],  # Increase message length limit for use case testing
         }
 
         self.conversation_memory["messages"].append(message_data)
@@ -154,9 +152,7 @@ class HermesChatHistoryAPI:
             for i, msg in enumerate(self.messages):
                 summary_parts.append(f"\n{i + 1}. {msg['role'].upper()}:")
                 summary_parts.append(
-                    f"   {msg['content'][:250]}".replace("*{title}*", "").replace(
-                        "{\n}", ""
-                    )
+                    f"   {msg['content'][:250]}".replace("*{title}*", "").replace("{\n}", "")
                 )
         else:
             # Brief format with key points

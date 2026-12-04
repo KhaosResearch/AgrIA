@@ -8,7 +8,7 @@ from ..config.constants import BASE_PROMPTS_PATH
 router = APIRouter()
 logger = get_logger(__name__)
 
-with open(BASE_PROMPTS_PATH / "ROLE.md", "r", encoding="utf-8") as f:
+with open(BASE_PROMPTS_PATH / "ROLE.md", encoding="utf-8") as f:
     sys_prompt = f.read()
 
 hermes_agent = AIAgent(
@@ -21,9 +21,7 @@ hermes_agent = AIAgent(
     skip_memory=True,
 )
 
-conversations: dict[
-    str, list
-] = {}  # Helps keep several conversations in memory (TESTING ONLY)
+conversations: dict[str, list] = {}  # Helps keep several conversations in memory (TESTING ONLY)
 
 
 @router.post("/chat")

@@ -25,9 +25,7 @@ def init_client(
 ):
     # Guard clause: If key or config is missing/empty, do not initialize
     if not api_key or not base_url:
-        logger.warning(
-            "Skipping ChatOpenAI initialization: base_url or api_key is missing."
-        )
+        logger.warning("Skipping ChatOpenAI initialization: base_url or api_key is missing.")
         return None
 
     return ChatOpenAI(

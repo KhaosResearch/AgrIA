@@ -66,9 +66,7 @@ def extract_polygons_2d(geometry):
 
 def get_tiles_polygons(geojson):
     if not GEOMETRY_FILE or not os.path.exists(GEOMETRY_FILE):
-        raise FileNotFoundError(
-            f"GEOMETRY_FILE is not set or does not exist: {GEOMETRY_FILE}"
-        )
+        raise FileNotFoundError(f"GEOMETRY_FILE is not set or does not exist: {GEOMETRY_FILE}")
     base_geojson = gpd.read_file(GEOMETRY_FILE)
     if base_geojson.crs != geojson.crs:
         geojson = geojson.to_crs(base_geojson.crs)
@@ -123,10 +121,7 @@ def download_from_minio(utm_zones, year_month_pairs, bands):
                         bucket_name, prefix=composites_path, recursive=True
                     )
                     for file in composites_dir:
-                        if (
-                            file.object_name.endswith(".tif")
-                            and "raw" in file.object_name
-                        ):
+                        if file.object_name.endswith(".tif") and "raw" in file.object_name:
                             band = file.object_name.split("/")[-1].split(".")[0]
                             if band in bands:
                                 # Assign and generate local download dir
@@ -134,9 +129,7 @@ def download_from_minio(utm_zones, year_month_pairs, bands):
                                 download_dir.mkdir(parents=True, exist_ok=True)
                                 os.makedirs(download_dir, exist_ok=True)
                                 # Generate filename
-                                month_number = datetime.strptime(
-                                    month_folder, "%B"
-                                ).month
+                                month_number = datetime.strptime(month_folder, "%B").month
                                 local_file_path = os.path.join(
                                     download_dir, f"{year}_{month_number}-{band}.tif"
                                 )
@@ -252,9 +245,7 @@ def reproject_tiles(input_dir):
     Returns:
         all_files (list of `str`): list of reporjected / default file paths
     """
-    files = [
-        os.path.join(input_dir, f) for f in os.listdir(input_dir) if f.endswith(".tif")
-    ]
+    files = [os.path.join(input_dir, f) for f in os.listdir(input_dir) if f.endswith(".tif")]
     if not files:
         logger.warning(f"No .tif files found in: {input_dir}")
         return None
@@ -359,16 +350,12 @@ def get_rgb_composite(cropped_parcel_band_paths, geojson_data):
         input_dir = Path(cropped_parcel_band_paths[0]).parent
         logger.info(f"\nProcessing {input_dir} directory for SR upscale...\n")
         sr_tif_path = process_directory(input_dir)
-        sr_tif = os.path.join(
-            SR5M_DIR, os.path.splitext(os.path.basename(sr_tif_path))[0] + ".tif"
-        )
+        sr_tif = os.path.join(SR5M_DIR, os.path.splitext(os.path.basename(sr_tif_path))[0] + ".tif")
 
         # Crop parcel from SR RGB
         cropped_sr = crop_raster_to_geometry(
             image_path=sr_tif,
-            geometry=gpd.GeoDataFrame.from_features(
-                geojson_data["features"], crs="EPSG:4326"
-            ),
+            geometry=gpd.GeoDataFrame.from_features(geojson_data["features"], crs="EPSG:4326"),
             geometry_id="",
             output_dir=TEMP_DIR,
             fmt="png",
@@ -431,9 +418,7 @@ def get_rgb_composite(cropped_parcel_band_paths, geojson_data):
                 scale_factor = max(1, 240 / min(width, height))
                 new_width = int(width * scale_factor)
                 new_height = int(height * scale_factor)
-                upscaled_image = img_pil.resize(
-                    (new_width, new_height), resample=Image.BICUBIC
-                )
+                upscaled_image = img_pil.resize((new_width, new_height), resample=Image.BICUBIC)
 
                 overlay = Image.new("RGBA", upscaled_image.size, (255, 255, 255, 0))
                 final_img = Image.alpha_composite(upscaled_image, overlay)
@@ -472,9 +457,7 @@ def normalize(array):
 
 def gamma_correction(image, gamma=1.5):
     inv_gamma = 1.0 / gamma
-    table = np.array(
-        [(i / 255.0) ** inv_gamma * 255 for i in np.arange(0, 256)]
-    ).astype("uint8")
+    table = np.array([(i / 255.0) ** inv_gamma * 255 for i in np.arange(0, 256)]).astype("uint8")
     return cv2.LUT(image, table)
 
 
@@ -527,9 +510,7 @@ def cut_from_geometry(gdf_parcel, format, image_paths, geometry_id):
         geometry = gdf_parcel
 
         # Check for the RBG + B08 bands for L1BSR upscale
-        get_sr_image = len(image_paths) == 4 and any(
-            SR_BANDS[-1] in path for path in image_paths
-        )
+        get_sr_image = len(image_paths) == 4 and any(SR_BANDS[-1] in path for path in image_paths)
 
         if get_sr_image and geometry:
             geometry = bbox_from_polygon(geometry)
@@ -540,9 +521,7 @@ def cut_from_geometry(gdf_parcel, format, image_paths, geometry_id):
         # Sanity check
         if isinstance(geometry, dict):
             if "coordinates" not in geometry:
-                raise ValueError(
-                    "Invalid parcel geometry dictionary: 'coordinates' key missing."
-                )
+                raise ValueError("Invalid parcel geometry dictionary: 'coordinates' key missing.")
             # Extract geom data
             parcel_geometry = shape(geometry)
             parcel_crs = geometry.get("CRS", {"init": "epsg:4326"})
@@ -556,9 +535,7 @@ def cut_from_geometry(gdf_parcel, format, image_paths, geometry_id):
 
         # Extract geom mask for each band file
         masks_dir = MASKS_DIR
-        cropped_parcel_files = crop_directory(
-            valid_files, geometry, geometry_id, masks_dir
-        )
+        cropped_parcel_files = crop_directory(valid_files, geometry, geometry_id, masks_dir)
 
         return cropped_parcel_files
 
@@ -599,9 +576,7 @@ def crop_raster_to_geometry(
             return None
 
         # Rasterio expects list of shapes
-        geometries = [
-            geometry.geometry.iloc[0] if hasattr(geometry, "geometry") else geometry
-        ]
+        geometries = [geometry.geometry.iloc[0] if hasattr(geometry, "geometry") else geometry]
 
         # Crop
         out_image, out_transform = mask(src, geometries, crop=True)
@@ -609,9 +584,9 @@ def crop_raster_to_geometry(
         # Prepare output filename
         ext = fmt.lower()
         original_filename = Path(image_path).name
-        new_filename = original_filename.replace(
-            ".tif", f"_{geometry_id}.{ext}"
-        ).replace(".jp2", f"_{geometry_id}.{ext}")
+        new_filename = original_filename.replace(".tif", f"_{geometry_id}.{ext}").replace(
+            ".jp2", f"_{geometry_id}.{ext}"
+        )
         out_path = output_dir / new_filename
 
         # Save with georeferencing if GeoTIFF
@@ -643,9 +618,7 @@ def crop_raster_to_geometry(
                 rgb_stretched = percentile_stretch(rgb_stretched)
 
                 # Create alpha channel: transparent where all channels are 0
-                alpha = np.where(np.all(rgb_stretched == 0, axis=-1), 0, 255).astype(
-                    np.uint8
-                )
+                alpha = np.where(np.all(rgb_stretched == 0, axis=-1), 0, 255).astype(np.uint8)
 
                 # Combine RGB + alpha
                 rgba = np.dstack([rgb_stretched, alpha])
@@ -702,9 +675,7 @@ def crop_directory(valid_files, geometry, geometry_id, output_dir, fmt="tif"):
     """
     cropped_files = []
     for image_path in valid_files:
-        cropped = crop_raster_to_geometry(
-            image_path, geometry, geometry_id, output_dir, fmt
-        )
+        cropped = crop_raster_to_geometry(image_path, geometry, geometry_id, output_dir, fmt)
         if cropped:
             cropped_files.append(cropped)
     return cropped_files
@@ -724,9 +695,7 @@ def get_geojson_data(geometry, metadata):
     return geojson_data, gdf
 
 
-def find_nearest_feature_to_point(
-    feature_collection: dict, lat: float, lng: float
-) -> dict | None:
+def find_nearest_feature_to_point(feature_collection: dict, lat: float, lng: float) -> dict | None:
     """
     Finds the feature in the GeoJSON FeatureCollection nearest to a given point.
 
@@ -743,7 +712,9 @@ def find_nearest_feature_to_point(
     closest_feature = None
 
     # Parse current CRS and set up transformer to EPSG:4326
-    current_crs = f"{feature_collection['crs']['type']}:{feature_collection['crs']['properties']['code']}"
+    current_crs = (
+        f"{feature_collection['crs']['type']}:{feature_collection['crs']['properties']['code']}"
+    )
     transformer = Transformer.from_crs(current_crs, "EPSG:4326", always_xy=True)
 
     for feature in feature_collection.get("features", []):
@@ -784,7 +755,9 @@ def merge_and_convert_to_geometry(feature_collection: dict) -> dict:
         raise ValueError("FeatureCollection contains no features.")
 
     # Setup coordinate transformer: EPSG:3857 ➜ EPSG:4326
-    current_crs = f"{feature_collection['crs']['type']}:{feature_collection['crs']['properties']['code']}"
+    current_crs = (
+        f"{feature_collection['crs']['type']}:{feature_collection['crs']['properties']['code']}"
+    )
     transformer = Transformer.from_crs(current_crs, "EPSG:4326", always_xy=True)
 
     # Step 1: Convert each polygon from GeoJSON to shapely geometry
@@ -792,9 +765,7 @@ def merge_and_convert_to_geometry(feature_collection: dict) -> dict:
     for feature in features:
         geom = shape(feature["geometry"])  # Still in 3857
         # Transform coordinates to 4326
-        transformed = shapely_transform(
-            lambda x, y, z=None: transformer.transform(x, y), geom
-        )
+        transformed = shapely_transform(lambda x, y, z=None: transformer.transform(x, y), geom)
         polygons.append(transformed)
 
     # Step 2: Merge/dissolve all polygons
@@ -852,9 +823,7 @@ def check_cadastral_data(
     if not cadastral_reference:
         if not province:
             return jsonify(
-                {
-                    "error": "No cadastral reference nor parcel address location data provided."
-                }
+                {"error": "No cadastral reference nor parcel address location data provided."}
             ), 400
         else:
             # Build cadastral reference
@@ -866,9 +835,7 @@ def check_cadastral_data(
     return cadastral_reference
 
 
-def bbox_from_polygon(
-    polygon_geojson: dict, resolution_m: int = RESOLUTION, min_px: int = -1
-):
+def bbox_from_polygon(polygon_geojson: dict, resolution_m: int = RESOLUTION, min_px: int = -1):
     """
     Given a polygon, return a bbox geometry in EPSG:4326 that is centered
     on the polygon centroid, fully contains it, and ensures at least
@@ -915,9 +882,7 @@ def bbox_from_polygon(
 
     # --- Ensure coordinates are lists, not tuples ---
     geom = mapping(expanded_bbox)
-    geom["coordinates"] = [
-        [list(coord) for coord in ring] for ring in geom["coordinates"]
-    ]
+    geom["coordinates"] = [[list(coord) for coord in ring] for ring in geom["coordinates"]]
     geom["CRS"] = guess_crs_from_coords(geom["coordinates"][0])
 
     return geom

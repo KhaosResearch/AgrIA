@@ -16,7 +16,7 @@ def _load_rates_context(lang: str) -> str:
     relevant language halves the token cost and avoids the model mixing
     languages in the output.
     """
-    with open(OG_CLASSIFICATION_FILEPATH, "r", encoding="utf-8") as f:
+    with open(OG_CLASSIFICATION_FILEPATH, encoding="utf-8") as f:
         data = json.load(f)
     lang_key = "ES" if lang == "es" else "EN"
     entries = data.get(lang_key, [])
@@ -37,9 +37,7 @@ def ecoschemes_rates_node(state: AgrIAState, client, model_name: str) -> dict:
 
     # Load System Instructions
     raw_instruction = load_prompt_asset("RATES.md")
-    system_instruction = raw_instruction.replace(
-        "{lang}", "Spanish" if lang == "es" else "English"
-    )
+    system_instruction = raw_instruction.replace("{lang}", "Spanish" if lang == "es" else "English")
     system_instruction += secondary_intent_block(state)
 
     # Construct compact user payload

@@ -78,9 +78,7 @@ class TestPdfPathDiscovery:
     def test_extracts_pdf_path(self, content, expected):
         assert _pdf_path_from(content) == expected
 
-    @pytest.mark.parametrize(
-        "content", ["", "/tmp/formulario.docx", [{"text": "hola"}], None]
-    )
+    @pytest.mark.parametrize("content", ["", "/tmp/formulario.docx", [{"text": "hola"}], None])
     def test_returns_none_without_pdf(self, content):
         assert _pdf_path_from(content) is None
 
@@ -93,9 +91,7 @@ class TestSlotParsing:
         reply = '```json\n{"a": 2}\n```\nHope that helps.'
         assert _parse_slots(reply) == {"a": 2}
 
-    @pytest.mark.parametrize(
-        "reply", ["", "no json here", "{broken", "[1, 2]", "{'a': 1}"]
-    )
+    @pytest.mark.parametrize("reply", ["", "no json here", "{broken", "[1, 2]", "{'a': 1}"])
     def test_tolerates_unparseable_replies(self, reply):
         assert _parse_slots(reply) == {}
 
@@ -104,9 +100,7 @@ class TestDocumentInspector:
     def test_ignores_non_human_message(self):
         state = _state()
         state["messages"] = [AIMessage(content="¿NIF?")]
-        assert cap_document_inspector_node(state, MagicMock(), "m") == {
-            "cap_alignment": None
-        }
+        assert cap_document_inspector_node(state, MagicMock(), "m") == {"cap_alignment": None}
 
     def test_ignores_message_without_pdf(self):
         result = cap_document_inspector_node(_state("hola"), MagicMock(), "m")
@@ -136,9 +130,7 @@ class TestDocumentInspector:
             "src.agent.nodes.cap_document_inspector_node._read_pdf_text",
             lambda path: "",
         )
-        result = cap_document_inspector_node(
-            _state("/tmp/a.pdf", lang="en"), MagicMock(), "m"
-        )
+        result = cap_document_inspector_node(_state("/tmp/a.pdf", lang="en"), MagicMock(), "m")
         assert "cap_form_data" not in result
         assert "PDF" in result["messages"][0].content
 
@@ -183,9 +175,7 @@ class TestSlotGuard:
                 '{"classification": "banana", "confidence": 2, "slots": {}}'
             ),
         )
-        alignment = cap_slot_guard_node(_state("hola"), MagicMock(), "m")[
-            "cap_alignment"
-        ]
+        alignment = cap_slot_guard_node(_state("hola"), MagicMock(), "m")["cap_alignment"]
         assert alignment["classification"] == "topic_change"
         assert alignment["confidence"] == 1.0
 
@@ -215,9 +205,7 @@ class TestSlotGuard:
             "src.models.chat_models.LocalChat.send_message",
             lambda self, *a, **k: _reply(next(replies)),
         )
-        alignment = cap_slot_guard_node(_state("ES91"), MagicMock(), "m")[
-            "cap_alignment"
-        ]
+        alignment = cap_slot_guard_node(_state("ES91"), MagicMock(), "m")["cap_alignment"]
         assert alignment["slots"] == {"beneficiary.iban": "ES91"}
 
     def test_fallback_rejects_text_that_fails_validation(self, monkeypatch):
@@ -237,9 +225,7 @@ class TestSlotGuard:
             "src.models.chat_models.LocalChat.send_message",
             lambda self, *a, **k: _reply("no json"),
         )
-        alignment = cap_slot_guard_node(_state("Ana Ruiz"), MagicMock(), "m")[
-            "cap_alignment"
-        ]
+        alignment = cap_slot_guard_node(_state("Ana Ruiz"), MagicMock(), "m")["cap_alignment"]
         assert alignment["classification"] == "topic_change"
 
 
@@ -286,9 +272,7 @@ class TestRouterPrecedence:
         assert deterministic_router(state, MagicMock(), "m") == "basic_chat"
 
     def test_clear_cap_workflow_resets_state(self):
-        state = _state(
-            pending_action="AWAITING_SLOT:beneficiary.iban", cap_workflow="collect"
-        )
+        state = _state(pending_action="AWAITING_SLOT:beneficiary.iban", cap_workflow="collect")
         result = clear_cap_workflow(state)
         assert result["pending_action"] is None
         assert result["cap_workflow"] is None
@@ -443,9 +427,7 @@ class TestApplicationNode:
             **COMPLETE_EXCEPT_IBAN,
             "beneficiary.iban": "ES91 2100 0418 4502 0005 1332",
         }
-        result = cap_application_node(
-            _state("todo listo", cap_form_data=slots), MagicMock(), "m"
-        )
+        result = cap_application_node(_state("todo listo", cap_form_data=slots), MagicMock(), "m")
 
         assert result["cap_workflow"] == "ready"
         # Without an explicit rate table the agent must not invent a figure.
@@ -464,9 +446,7 @@ class TestApplicationNode:
             **COMPLETE_EXCEPT_IBAN,
             "beneficiary.iban": "ES91 2100 0418 4502 0005 1332",
         }
-        result = cap_application_node(
-            _state("todo listo", cap_form_data=slots), MagicMock(), "m"
-        )
+        result = cap_application_node(_state("todo listo", cap_form_data=slots), MagicMock(), "m")
 
         assert result["cap_workflow"] == "ready"
         # The shipped asset publishes no base/practice rate, so still no figure.
@@ -599,9 +579,7 @@ class TestCapApplicationAssistNode:
 
         def _capture(self, *a, **k):
             captured["payload"] = str(a[0]) if a else ""
-            captured["history"] = (
-                self.history_init if hasattr(self, "history_init") else []
-            )
+            captured["history"] = self.history_init if hasattr(self, "history_init") else []
             return _reply("Asistencia de ecorregímenes en español.")
 
         monkeypatch.setattr("src.models.chat_models.LocalChat.send_message", _capture)

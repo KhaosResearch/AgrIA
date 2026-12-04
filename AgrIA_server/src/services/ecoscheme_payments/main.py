@@ -21,7 +21,7 @@ def get_eligible_ecoschemes_data(
     """
     Retrieves eligible ecoschemes based on the provided rules and language.
     """
-    with open(rules_json_filepath, "r") as file:
+    with open(rules_json_filepath) as file:
         all_rules_list = json.load(file)
     rules_json_str = json.dumps(all_rules_list[lang.upper()])
 
@@ -31,9 +31,7 @@ def get_eligible_ecoschemes_data(
         # Fallback for non-list JSON string (often means str(dict) was passed)
         rules_data_list = json.loads(f"[{rules_json_str.strip()}]")
 
-    eligible_schemes_by_land_use, non_eligible_uses = get_ecoscheme_rules_data(
-        rules_data_list
-    )
+    eligible_schemes_by_land_use, non_eligible_uses = get_ecoscheme_rules_data(rules_data_list)
 
     return eligible_schemes_by_land_use, non_eligible_uses
 
@@ -43,9 +41,7 @@ def parse_land_use_data(input_data_str: str, lang: str) -> tuple:
         "en": r"- Land Use:\s*(.*?)\s*- Eligible surface \(ha\):\s*([\d.]+)\s*- Irrigation Coeficient:\s*([\d.]+%)\s*(?:- Slope Coeficient:\s*([\d.]+%))?",
         "es": r"- Tipo de Uso:\s*(.*?)\s*- Superficie admisible \(ha\):\s*([\d.]+)\s*- Coef\. de Regadío:\s*([\d.]+%)\s*(?:- Pendiente media:\s*([\d.]+%))?",
     }
-    land_use_blocks = re.findall(
-        land_use_regex[lang.lower()], input_data_str, re.DOTALL
-    )
+    land_use_blocks = re.findall(land_use_regex[lang.lower()], input_data_str, re.DOTALL)
 
     parsed_data = {}
     total_parcel_area = Decimal("0.0")
@@ -63,9 +59,7 @@ def parse_land_use_data(input_data_str: str, lang: str) -> tuple:
 
 
 def calculate_ecoscheme_payments(parsed_data, land_use_assignments):
-    final_scheme_results = get_ecoschemes_rates_and_totals(
-        parsed_data, land_use_assignments
-    )
+    final_scheme_results = get_ecoschemes_rates_and_totals(parsed_data, land_use_assignments)
 
     estimated_payments = []
     total_aid_no_pluriannuality = Decimal("0.0")
@@ -96,9 +90,7 @@ def calculate_ecoscheme_payments(parsed_data, land_use_assignments):
                     "Ecoscheme_Name": res["Ecoscheme_Name"],
                     "Ecoscheme_Subtype": res["Ecoscheme_Subtype"],
                     "Land_Use_Class_Eligible": ", ".join(non_eligible_input_land_uses),
-                    "Total_Area_ha": float(
-                        area.quantize(ROUNDING_AREA, rounding=ROUND_HALF_UP)
-                    ),
+                    "Total_Area_ha": float(area.quantize(ROUNDING_AREA, rounding=ROUND_HALF_UP)),
                     # Peninsular and Insular data kept for completeness, but set to N/A for Non-Eligible
                     "Peninsular": {
                         "Applied_Base_Payment_EUR": "N/A",
@@ -125,9 +117,7 @@ def calculate_ecoscheme_payments(parsed_data, land_use_assignments):
             )
 
             # --- SUMMING FOR FINAL REPORT: USE PENINSULAR RATES ONLY ---
-            applied_base_payment_for_summary = Decimal(
-                peninsular_results["Total_Base_Payment_EUR"]
-            )
+            applied_base_payment_for_summary = Decimal(peninsular_results["Total_Base_Payment_EUR"])
             applied_total_payment_for_summary = Decimal(
                 peninsular_results["Total_with_Pluriannuality_EUR"]
             )
@@ -142,9 +132,7 @@ def calculate_ecoscheme_payments(parsed_data, land_use_assignments):
 
             # Format the eligible Land Use string
             land_use_list_only = ", ".join(sorted(res["Land_Uses"]))
-            land_use_area_total = area.quantize(
-                ROUNDING_PAYMENT, rounding=ROUND_HALF_UP
-            )
+            land_use_area_total = area.quantize(ROUNDING_PAYMENT, rounding=ROUND_HALF_UP)
             land_use_eligible_str = f"{land_use_list_only} ({land_use_area_total} ha)"
 
             # Append to payments list with nested results
@@ -154,9 +142,7 @@ def calculate_ecoscheme_payments(parsed_data, land_use_assignments):
                     "Ecoscheme_Name": res["Ecoscheme_Name"],
                     "Ecoscheme_Subtype": res["Ecoscheme_Subtype"],
                     "Land_Use_Class_Eligible": land_use_eligible_str,
-                    "Total_Area_ha": float(
-                        area.quantize(ROUNDING_AREA, rounding=ROUND_HALF_UP)
-                    ),
+                    "Total_Area_ha": float(area.quantize(ROUNDING_AREA, rounding=ROUND_HALF_UP)),
                     "Peninsular": peninsular_results,
                     "Insular": insular_results,
                 }
@@ -208,14 +194,10 @@ def get_ecoscheme_payments_data(
     final_results = {
         "Applicable_Ecoschemes": sorted(set(applicable_ecoschemes)),
         "Total_Aid_without_Pluriannuality_EUR": float(
-            total_aid_no_pluriannuality.quantize(
-                ROUNDING_PAYMENT, rounding=ROUND_HALF_UP
-            )
+            total_aid_no_pluriannuality.quantize(ROUNDING_PAYMENT, rounding=ROUND_HALF_UP)
         ),
         "Total_Aid_with_Pluriannuality_EUR": float(
-            total_aid_with_pluriannuality.quantize(
-                ROUNDING_PAYMENT, rounding=ROUND_HALF_UP
-            )
+            total_aid_with_pluriannuality.quantize(ROUNDING_PAYMENT, rounding=ROUND_HALF_UP)
         ),
     }
 

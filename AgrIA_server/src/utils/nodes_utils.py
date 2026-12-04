@@ -72,9 +72,7 @@ def execute_scoped_chat(
         response_wrapper = chat.send_message(user_input)
         out = {"messages": state["messages"] + [AIMessage(response_wrapper.text)]}
     else:
-        logger.warning(
-            "Detected chat message was not from the user. Skipping node interaction..."
-        )
+        logger.warning("Detected chat message was not from the user. Skipping node interaction...")
         out = {"messages": state["messages"]}
 
     return out

@@ -51,13 +51,9 @@ def _generate_user_response_sync(
         if None not in [file, filename]:
             ext = os.path.splitext(filename)[-1]
             if ext in [".png", ".jpg", ".jpeg"]:
-                input_for_llm, image_context_prompt = get_image_description(
-                    file, filename, lang
-                )
+                input_for_llm, image_context_prompt = get_image_description(file, filename, lang)
                 final_input = str(
-                    "\n\n".join(
-                        [image_context_prompt, "\n".join(input_for_llm), user_input]
-                    )
+                    "\n\n".join([image_context_prompt, "\n".join(input_for_llm), user_input])
                 )
             elif ext == ".pdf":
                 pdf_payload = extract_structured_pdf_content(file, filename, lang)
@@ -128,14 +124,10 @@ def get_image_description(file, filename, lang):
         image_path = TEMP_DIR / str(filename).split("?")[0]
         image = Image.open(image_path)
 
-        logger.info(
-            "Analyzing image layout using auxiliary Multi-modal Language Model engine..."
-        )
+        logger.info("Analyzing image layout using auxiliary Multi-modal Language Model engine...")
 
         # Trigger your auxiliary vision model
-        extracted_visual_description = get_aux_image_description(
-            image_obj=image, lang=lang
-        )
+        extracted_visual_description = get_aux_image_description(image_obj=image, lang=lang)
 
         # Reconstruct the text chain to Hermes using the extracted description string
         llm_payload = [
@@ -184,15 +176,12 @@ def extract_structured_pdf_content(file, filename, lang) -> str:
                             for cell in table[0]
                         ]
                         page_lines.append("| " + " | ".join(header) + " |")
-                        page_lines.append(
-                            "| " + " | ".join(["---"] * len(header)) + " |"
-                        )
+                        page_lines.append("| " + " | ".join(["---"] * len(header)) + " |")
 
                         # Process table rows
                         for row in table[1:]:
                             cleaned_row = [
-                                str(cell).strip().replace("\n", " ") if cell else ""
-                                for cell in row
+                                str(cell).strip().replace("\n", " ") if cell else "" for cell in row
                             ]
                             page_lines.append("| " + " | ".join(cleaned_row) + " |")
 
@@ -211,9 +200,7 @@ def extract_structured_pdf_content(file, filename, lang) -> str:
 
         # Format PDF payload to LLM
         pdf_text = "\n\n---\n\n".join(pages_output)
-        header = PDF_CONTEXT_HEADER.get(lang, PDF_CONTEXT_HEADER["en"]).format(
-            filename=filename
-        )
+        header = PDF_CONTEXT_HEADER.get(lang, PDF_CONTEXT_HEADER["en"]).format(filename=filename)
         pdf_payload = f"{header}```markdown\n{pdf_text}\n```"
 
         return pdf_payload
@@ -258,9 +245,7 @@ def _get_parcel_description_sync(
         for lu in land_uses:
             lu["uso_sigpac"] = lu.get("uso_sigpac", "").split("-")[0].strip()
             cleaned_land_uses.append(lu)
-        image_context_data = generate_image_context_data(
-            image_date, cleaned_land_uses, query
-        )
+        image_context_data = generate_image_context_data(image_date, cleaned_land_uses, query)
         json_data = get_ecoscheme_payments_data(image_context_data[lang], lang)
         with open(TEMP_DIR / "ecoscheme_data.json", "w") as f:
             import json
@@ -275,9 +260,7 @@ def _get_parcel_description_sync(
             "es": "Estas son las características de la parcela cuya imagen te paso. Tenlo en cuenta para tu descripción en español:",
             "en": "These are the parcel's features whose image I am sending you. Take them into account for your description in English:",
         }
-        image_indication_prompt = str(
-            f"{desc_trigger}\n{image_indication_options[lang]}\n"
-        )
+        image_indication_prompt = str(f"{desc_trigger}\n{image_indication_options[lang]}\n")
         # Open image from path
         image_path = TEMP_DIR / str(image_filename).split("?")[0]
 
@@ -289,9 +272,7 @@ def _get_parcel_description_sync(
             # 1. Execute analyzer in native Python (Instant < 100ms)
             analyzer = SatelliteImageAnalyzer(image_path)
             metrics = analyzer.analyze_patterns()
-            logger.debug(
-                "Satellite image analysis metrics:\n%s", json.dumps(metrics, indent=2)
-            )
+            logger.debug("Satellite image analysis metrics:\n%s", json.dumps(metrics, indent=2))
 
             # 2. Build direct text prompt for Hermes (No tool-call loop required)
             prompt = (
@@ -318,9 +299,7 @@ def _get_parcel_description_sync(
             )
             # Trigger your auxiliary vision model
             image = Image.open(image_path)
-            extracted_visual_description = get_aux_image_description(
-                image_obj=image, lang=lang
-            )
+            extracted_visual_description = get_aux_image_description(image_obj=image, lang=lang)
 
         # Reconstruct the text chain to model using the extracted description string
         if extracted_visual_description:
@@ -473,9 +452,7 @@ def _get_suggestion_for_chat_sync(chat_history: list[Content], lang: str):
             + "\n### CHAT_SUMMARY_END ###"
         )
         last_chat_output = (
-            "### LAST_OUTPUT_START ###\n"
-            + str(last_message)
-            + "### LAST_OUTPUT_END ###"
+            "### LAST_OUTPUT_START ###\n" + str(last_message) + "### LAST_OUTPUT_END ###"
         )
         # Load System Instructions
         raw_instruction = load_prompt_asset("SUGGESTION.md")

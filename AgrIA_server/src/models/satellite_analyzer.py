@@ -14,9 +14,7 @@ class SatelliteImageAnalyzer:
             alpha = np.array(self.raw_image)[:, :, 3]
             self.mask = alpha > 10  # Non-transparent pixels
         else:
-            self.mask = np.ones(
-                (self.raw_image.height, self.raw_image.width), dtype=bool
-            )
+            self.mask = np.ones((self.raw_image.height, self.raw_image.width), dtype=bool)
 
         # Convert to standard RGB array
         self.rgb_image = self.raw_image.convert("RGB")

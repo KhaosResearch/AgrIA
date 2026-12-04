@@ -29,7 +29,7 @@ _HA_RE = re.compile(r"(-?\d[\d.,]*)\s*(?:ha\b|hect)", re.IGNORECASE)
 def load_cap_slots() -> tuple[dict[str, dict], str]:
     """Return (slots_by_name, schema_version) for the CAP slot schema."""
     path = BASE_PROMPTS_PATH / SLOTS_ASSET
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         payload = json.load(fh)
     slots = {slot["name"]: slot for slot in payload["slots"]}
     return slots, payload.get("schema_version", "0.0.0")
@@ -44,7 +44,7 @@ def _load_cap_rates() -> Mapping[str, float]:
     amount.
     """
     path = BASE_PROMPTS_PATH / RATES_ASSET
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         payload = json.load(fh)
     return MappingProxyType(
         {
@@ -196,9 +196,7 @@ def missing_required_slots(slots: dict | None) -> list[str]:
     schema = load_cap_slots()[0]
     data = slots or {}
     return [
-        name
-        for name, spec in schema.items()
-        if spec["required"] and not _has_value(data.get(name))
+        name for name, spec in schema.items() if spec["required"] and not _has_value(data.get(name))
     ]
 
 
@@ -207,9 +205,7 @@ def missing_slot_descriptions(lang: str = "es") -> list[dict]:
     schema = load_cap_slots()[0]
     key = "question_en" if lang == "en" else "question_es"
     return [
-        {"name": name, "question": spec[key]}
-        for name, spec in schema.items()
-        if spec["required"]
+        {"name": name, "question": spec[key]} for name, spec in schema.items() if spec["required"]
     ]
 
 

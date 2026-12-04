@@ -80,9 +80,7 @@ def init():
     return input_df, out_df, timestamp
 
 
-def setup_ndates(
-    n_dates: int, to_date: datetime | None = None, delta_days: int = 4 * 365
-):
+def setup_ndates(n_dates: int, to_date: datetime | None = None, delta_days: int = 4 * 365):
     if to_date is None:
         to_date = datetime.now()
     # Get all parcel descriptions
@@ -95,9 +93,7 @@ def setup_ndates(
     return dates
 
 
-def get_parcel_data_and_description(
-    cadastral_ref: str, image_date: str, lang: str = LANG
-):
+def get_parcel_data_and_description(cadastral_ref: str, image_date: str, lang: str = LANG):
     if not lang:
         lang = LANG
     # Get parcel metadata and geometry
@@ -118,12 +114,10 @@ def get_parcel_data_and_description(
 
     # Extract parcel area safely
     total_parcel_area = None
-    if isinstance(
-        parcel_metadata, dict
-    ) and "TOTAL ELIGIBLE SURFACE (ha):" in parcel_metadata.get("en", ""):
-        total_parcel_area = float(
-            parcel_metadata["en"].split("TOTAL ELIGIBLE SURFACE (ha):")[-1]
-        )
+    if isinstance(parcel_metadata, dict) and "TOTAL ELIGIBLE SURFACE (ha):" in parcel_metadata.get(
+        "en", ""
+    ):
+        total_parcel_area = float(parcel_metadata["en"].split("TOTAL ELIGIBLE SURFACE (ha):")[-1])
     logger.debug(f"Parcel area: {total_parcel_area}, Image date: {image_date}")
 
     return geometry, parcel_desc
@@ -131,9 +125,7 @@ def get_parcel_data_and_description(
 
 def get_parcel_image(cadastral_ref, geometry, image_date):
     # Get and save SR parcel image
-    sr_image_filepath = os.path.join(
-        TEMP_DIR, download_sen2sr_parcel_image(geometry, image_date)
-    )
+    sr_image_filepath = os.path.join(TEMP_DIR, download_sen2sr_parcel_image(geometry, image_date))
     logger.debug(f"SR image downloaded: {sr_image_filepath}")
     image_filepath = copy_file_to_dir(str(sr_image_filepath), BM_SR_IMAGES_DIR)
 
@@ -159,12 +151,12 @@ def get_llm_full_desc(
 
     prompt_en = f"Produce a full English parcel description with the following information. Combine it with the image for a 700-character max description:\n\n{json_data}"
     desc_en = "The satellite image displays a **31.18-hectare** agricultural parcel dominated by **dry, reddish-brown tones**, indicative of **low vegetation cover** or recently worked soil, typical of Mediterranean woody crops or extensive grazing lands. This visual assessment directly correlates with the digital land use analysis. The largest area, **Olive Groves (OV)**, accounts for **30.72 ha** and has been assigned to the Eco-scheme **P6/P7 (Plant Cover)**, based on the highest payment/ha. A smaller portion of **Shrub Pastures (PR)**, **0.36 ha**, is assigned to **P1 (Extensive Grazing)**.The overall low vegetation signal in the image is consistent with the extensive farming practices suggested by the two applicable Eco-schemes, particularly the large area of OV allocated to the P6/P7 scheme using the Tier 2 rate."
-    prompt_en += (
-        f'\n\nThis is an example of the 700-char max parcel descriptiom:\n"{desc_en}"'
-    )
+    prompt_en += f'\n\nThis is an example of the 700-char max parcel descriptiom:\n"{desc_en}"'
     prompt_es = f"Genera una descripción completa de la parcela en Español con la siguiente información. Combínala con la imagen para la descripción de 700 caracteres máximo:\n\n{json_data}"
     desc_es = "La imagen satélite muestra una parcela agrícola de **31.18 ha**, dominada por **tonos rojizos, marrones y secos**, indicativo de **poca cobertura vegetal** o terreno trabajado recientemente, típico de cultivos leñosos mediterráneos o de tierras de pastoreo extensivo. La evaluación visual se correlaciona direcatmente con el análisi digital del uso de la tierra. El área más grande, **Olivares (OV)**, abarca **30.72 ha** y ha sido asignaco al Ecorrégimen **P6/P7 (Cobertura Vegetal)**, debido a tener el importe pago/ha más alto. Un pequeña porción de **Pasto Arbustivo (PA)**, **0.36 ha**, ha sido asignada a **P1 (Pastoreo Extensivo)**. La baja señal de vegetación en general en la imagen is consistente con las prácticas agrícolas extensivas sugeridas en estos dos Ecorregímenes aplicables, particularmente, el área más grande de OV que se ha asignado a P6/P7 usando importes del Tramo 2."
-    prompt_es += f'\n\\Este es un ejemplo de la la descripción de 700 caracteres máximo:\n"{desc_es}"'
+    prompt_es += (
+        f'\n\\Este es un ejemplo de la la descripción de 700 caracteres máximo:\n"{desc_es}"'
+    )
     prompt = f"Describe the parcels based on the following information and image:\n\n{parcel_desc}"
 
     prompt = prompt_en if lang == "en" else prompt_es if lang == "es" else prompt
@@ -178,9 +170,7 @@ def get_llm_full_desc(
 
     # Determine mime type dynamically
     ext = image_path.suffix.lower().replace(".", "")
-    mime_type = (
-        f"image/{ext}" if ext in ["png", "jpeg", "jpg", "webp"] else "image/jpeg"
-    )
+    mime_type = f"image/{ext}" if ext in ["png", "jpeg", "jpg", "webp"] else "image/jpeg"
 
     sys_ins = (
         FULL_DESC_SYS_INSTR_EN
@@ -244,7 +234,7 @@ def extract_json_from_reply(raw_text: str, cadastral_ref: str):
     # --- Read it back safely ---
     data = ""
     try:
-        with open(output_path, "r", encoding="utf-8") as f:
+        with open(output_path, encoding="utf-8") as f:
             data = json.load(f)
     except json.JSONDecodeError as e:
         logger.error(f"[ERROR] Failed to decode JSON: {e}")
@@ -301,9 +291,7 @@ def run_vlm_benchmark(
         for cadastral_ref in cadastral_ref_list:
             if len(cadastral_ref) != 20:
                 continue
-            logger.debug(
-                f"Waiting {SLEEP_SECONDS} seconds until next parcel report generation..."
-            )
+            logger.debug(f"Waiting {SLEEP_SECONDS} seconds until next parcel report generation...")
             time.sleep(SLEEP_SECONDS)  # <--- ADDED DELAY BETWEEN API CALLS
             print()
 
@@ -311,9 +299,7 @@ def run_vlm_benchmark(
 
             # Get parcel input data
             image_date = dates[i]
-            geometry, parcel_desc = get_parcel_data_and_description(
-                cadastral_ref, image_date, lang
-            )
+            geometry, parcel_desc = get_parcel_data_and_description(cadastral_ref, image_date, lang)
             image_filepath = get_parcel_image(cadastral_ref, geometry, image_date)
 
             # Add data to input df
@@ -343,9 +329,7 @@ def run_vlm_benchmark(
             output_path = BM_LLM_DIR / f"{cadastral_ref}_out.json"
             with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(json_data, f, indent=4)
-            exec_time = str(
-                timedelta(seconds=(datetime.now() - init_time).total_seconds())
-            )
+            exec_time = str(timedelta(seconds=(datetime.now() - init_time).total_seconds()))
             # Parse LLM reply
             json_df = (
                 extract_json_from_reply(raw_text.text.strip(), cadastral_ref)
@@ -365,9 +349,7 @@ def run_vlm_benchmark(
                     "Total_Aid_without_Pluriannuality_EUR", [None]
                 )
                 predicted_plur_aid = (
-                    json_df.get("Final_Results").get(
-                        "Total_Aid_with_Pluriannuality_EUR", [None]
-                    ),
+                    json_df.get("Final_Results").get("Total_Aid_with_Pluriannuality_EUR", [None]),
                 )
             else:
                 es_list = sorted(
@@ -384,9 +366,7 @@ def run_vlm_benchmark(
                 )[0]
                 predicted_plur_aid = (
                     float(
-                        json_df.get(
-                            "Final_Results.Total_Aid_with_Pluriannuality_EUR", [None]
-                        )[0]
+                        json_df.get("Final_Results.Total_Aid_with_Pluriannuality_EUR", [None])[0]
                     ),
                 )
 
@@ -430,9 +410,7 @@ def run_vlm_benchmark(
         out_filepath = BM_JSON_DIR / f"{prefix}{timestamp}_out.tsv"
         input_df.to_csv(input_filepath, sep="\t", index=False)
         out_df.to_csv(out_filepath, sep="\t", index=False)
-        logger.debug(
-            f"Input & output dataframes saved to:\n{input_filepath}\n{out_filepath}"
-        )
+        logger.debug(f"Input & output dataframes saved to:\n{input_filepath}\n{out_filepath}")
         logger.info(f"PARAMS. PERMUTATION:\t{prefix[:-1]}")
 
 

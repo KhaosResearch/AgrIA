@@ -15,14 +15,9 @@ from src.services.ecoscheme_payments.utils import (
 def test_valid_rate_for_slope_p6_steep():
     """Test P6 scheme for steep slope criteria (slope > 12)."""
     # 15% slope, 'Steep Slope Woody Crops' subtype
-    assert (
-        is_valid_rate_for_coefficients("P6/P7", "Steep Slope Woody Crops", 15.0, 0.0)
-        is True
-    )
+    assert is_valid_rate_for_coefficients("P6/P7", "Steep Slope Woody Crops", 15.0, 0.0) is True
     # 15% slope, 'Flat Woody Crops' subtype (should fail)
-    assert (
-        is_valid_rate_for_coefficients("P6/P7", "Flat Woody Crops", 15.0, 0.0) is False
-    )
+    assert is_valid_rate_for_coefficients("P6/P7", "Flat Woody Crops", 15.0, 0.0) is False
 
 
 def test_valid_rate_for_slope_p6_flat():
@@ -30,10 +25,7 @@ def test_valid_rate_for_slope_p6_flat():
     # 5% slope, 'Flat Woody Crops' subtype
     assert is_valid_rate_for_coefficients("P6/P7", "Flat Woody Crops", 5.0, 0.0) is True
     # 5% slope, 'Steep Slope Woody Crops' subtype (should fail)
-    assert (
-        is_valid_rate_for_coefficients("P6/P7", "Steep Slope Woody Crops", 5.0, 0.0)
-        is False
-    )
+    assert is_valid_rate_for_coefficients("P6/P7", "Steep Slope Woody Crops", 5.0, 0.0) is False
 
 
 def test_valid_rate_for_irrigation_p3_irrigated():
@@ -46,10 +38,7 @@ def test_valid_rate_for_irrigation_p3_irrigated():
 
 def test_valid_rate_for_non_restricted_scheme():
     """Test a scheme not tied to slope/irrigation (e.g., P1)."""
-    assert (
-        is_valid_rate_for_coefficients("P1", "Mediterranean Pastures", 0.0, 78.0)
-        is True
-    )
+    assert is_valid_rate_for_coefficients("P1", "Mediterranean Pastures", 0.0, 78.0) is True
 
 
 # --- Test Payment Calculations ---
@@ -68,9 +57,7 @@ def test_calculate_tiered_tier1_payment():
 
     expected_base = area * rate_details["Tier_1"]
     assert results["Applied_Base_Payment_EUR"] == 100.0
-    assert results["Total_Base_Payment_EUR"] == float(
-        expected_base.quantize(ROUNDING_PAYMENT)
-    )
+    assert results["Total_Base_Payment_EUR"] == float(expected_base.quantize(ROUNDING_PAYMENT))
     assert results["Total_with_Pluriannuality_EUR"] == float(
         expected_base.quantize(ROUNDING_PAYMENT)
     )
@@ -89,9 +76,7 @@ def test_calculate_flat_payment_with_pluriannuality():
     expected_total = area * expected_rate
 
     assert results["Applied_Base_Payment_EUR"] == 350.0
-    assert results["Total_Base_Payment_EUR"] == float(
-        (area * flat_rate).quantize(ROUNDING_PAYMENT)
-    )
+    assert results["Total_Base_Payment_EUR"] == float((area * flat_rate).quantize(ROUNDING_PAYMENT))
     assert results["Total_with_Pluriannuality_EUR"] == float(
         expected_total.quantize(ROUNDING_PAYMENT)
     )

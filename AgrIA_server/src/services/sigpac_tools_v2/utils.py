@@ -255,9 +255,7 @@ def extract_metadata(full_json: dict) -> dict:
     return full_parcel_metadata
 
 
-def build_cadastral_reference(
-    province: str, municipality: str, polygon: str, parcel_id: str
-):
+def build_cadastral_reference(province: str, municipality: str, polygon: str, parcel_id: str):
     """
     Generates a valid RURAL cadastral reference with calculated control characters.
 

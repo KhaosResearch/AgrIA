@@ -33,9 +33,7 @@ class SessionManager:
     def _touch_session(self, session_id: str) -> None:
         """Update session last active time"""
         if session_id in self.active_sessions:
-            self.active_sessions[session_id]["last_active"] = (
-                datetime.datetime.now().isoformat()
-            )
+            self.active_sessions[session_id]["last_active"] = datetime.datetime.now().isoformat()
 
     def cleanup_sessions(self, max_age: int = SESSION_EXPIRATION_HOURS * 3600) -> None:
         """Remove inactive sessions"""

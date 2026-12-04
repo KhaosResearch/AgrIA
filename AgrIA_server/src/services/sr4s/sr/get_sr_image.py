@@ -30,9 +30,7 @@ ENGINE = L1BSR(weights_path=CURR_SCRIPT_DIR / "REC_Real_L1B.safetensors", device
 
 def save_rgb_png(sr, out_path):
     """Save SR result as stretched RGB PNG"""
-    rgb = np.stack(
-        [sr[..., 2], sr[..., 1], sr[..., 0]], axis=-1
-    )  # B04,R / B03,G / B02,B
+    rgb = np.stack([sr[..., 2], sr[..., 1], sr[..., 0]], axis=-1)  # B04,R / B03,G / B02,B
     rgb_u8 = percentile_stretch(rgb)
     Image.fromarray(rgb_u8).save(out_path)
 

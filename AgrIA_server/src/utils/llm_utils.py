@@ -72,9 +72,7 @@ You will use two external references to construct the report:
 {examples_data}
 \n---END
 """
-    system_instructions = (
-        role_prompt + classification_instruction + examples_instructions
-    )
+    system_instructions = role_prompt + classification_instruction + examples_instructions
 
     return system_instructions
 
@@ -98,7 +96,7 @@ def load_prompt_from_json(
     full_json_path = os.path.join(base_path, json_path).replace("\\", "/")
 
     # Read JSON content
-    with open(full_json_path, "r", encoding="utf-8") as json_file:
+    with open(full_json_path, encoding="utf-8") as json_file:
         meta = json.load(json_file)
     prompt_type = prompt_type_key
 
@@ -121,26 +119,22 @@ def get_description_prompt(base_path, prompt_data, is_image_desc_prompt):
     """
     content = "\n"
     if is_image_desc_prompt:
-        prompt_example_dir = os.path.join(base_path, prompt_data["examples"]).replace(
-            "\\", "/"
-        )
+        prompt_example_dir = os.path.join(base_path, prompt_data["examples"]).replace("\\", "/")
         for prompt_example_path in os.listdir(prompt_example_dir):
             prompt_example_path = os.path.join(prompt_example_dir, prompt_example_path)
-            with open(prompt_example_path, "r", encoding="utf-8") as f:
+            with open(prompt_example_path, encoding="utf-8") as f:
                 content += f.read()
     else:
         desc_filename = prompt_data["prompt_filepath"]
         prompt_path = os.path.join(base_path, desc_filename).replace("\\", "/")
 
-        with open(prompt_path, "r", encoding="utf-8") as pf:
+        with open(prompt_path, encoding="utf-8") as pf:
             content += pf.read()
 
     return content
 
 
-def load_documents_from_json(
-    json_path: str, base_path: str = BASE_CONTEXT_PATH
-) -> list:
+def load_documents_from_json(json_path: str, base_path: str = BASE_CONTEXT_PATH) -> list:
     """
     Reads a JSON file to get the document metadata and returns a list of document contents.
 
@@ -154,7 +148,7 @@ def load_documents_from_json(
     full_json_path = os.path.join(base_path, json_path).replace("\\", "/")
 
     # Read JSON and get documents
-    with open(full_json_path, "r", encoding="utf-8") as json_file:
+    with open(full_json_path, encoding="utf-8") as json_file:
         meta = json.load(json_file)
     # Retrieve documents' paths from metadata
     documents = []
@@ -192,9 +186,7 @@ def set_initial_history(
         example_context = upload_context_files(doc_paths_list[3:])
 
         if example_context:
-            initial_history.append(
-                HumanMessage(content=example_prompt + example_context)
-            )
+            initial_history.append(HumanMessage(content=example_prompt + example_context))
 
         # Replicate legacy acknowledgements using LangChain AIMessage classes
         initial_history.append(
@@ -232,9 +224,7 @@ def upload_context_files(doc_paths_list) -> str:
                     compiled_text += f"\n--- END OF FILE: {filename} ---\n"
                     logger.info(f"Successfully included file content: {filename}")
             else:
-                logger.warning(
-                    f"Skipping unsupported non-text context file: {filename}"
-                )
+                logger.warning(f"Skipping unsupported non-text context file: {filename}")
         except Exception:
             logger.exception(f"Error packing file data {doc_path}: ")
 

@@ -69,9 +69,7 @@ def cap_application_assist_node(state: AgrIAState, client, model_name: str) -> d
     if crop_metadata:
         context_parts.append(f"<crop_metadata>\n{crop_metadata}\n</crop_metadata>")
     if assessment_report:
-        context_parts.append(
-            f"<assessment_report>\n{assessment_report}\n</assessment_report>"
-        )
+        context_parts.append(f"<assessment_report>\n{assessment_report}\n</assessment_report>")
     context_block = (
         "\n\n".join(context_parts)
         if context_parts
@@ -94,9 +92,7 @@ def cap_application_assist_node(state: AgrIAState, client, model_name: str) -> d
     # Filter out the ###CAP_ASSIST### trigger message itself: it carries no
     # semantic content and would only confuse the LLM.
     raw_history = state.get("messages", [])[:-1]
-    filtered_history = [
-        m for m in raw_history if "###CAP_ASSIST###" not in str(m.content)
-    ]
+    filtered_history = [m for m in raw_history if "###CAP_ASSIST###" not in str(m.content)]
     history_init = get_recent_history(filtered_history, max_turns=6)
 
     cap_chat = LocalChat(

@@ -24,9 +24,7 @@ def cap_query_node(state: AgrIAState, client, model_name: str) -> dict:
 
     # 3. Load System Instructions
     raw_instruction = load_prompt_asset("CAP_QUERY.md", lang)
-    system_instruction = raw_instruction.replace(
-        "{lang}", "Spanish" if lang == "es" else "English"
-    )
+    system_instruction = raw_instruction.replace("{lang}", "Spanish" if lang == "es" else "English")
     system_instruction += secondary_intent_block(state)
 
     # 4. Construct compact user payload

@@ -63,9 +63,7 @@ def anonymize_pdf(
     input_path = Path(input_path)
     output_path = Path(output_path)
 
-    terms = (
-        redact_terms if redact_terms is not None else SENSITIVE_INFO_FORM_FIELD_NAMES
-    )
+    terms = redact_terms if redact_terms is not None else SENSITIVE_INFO_FORM_FIELD_NAMES
 
     doc = pymupdf.open(input_path)
 

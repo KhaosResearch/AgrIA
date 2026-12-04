@@ -311,9 +311,7 @@ def test_router_eval(case: dict) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Router eval harness")
-    parser.add_argument(
-        "--live", action="store_true", help="Use real LLM (costs tokens)"
-    )
+    parser.add_argument("--live", action="store_true", help="Use real LLM (costs tokens)")
     args = parser.parse_args()
     results = run_eval(live=args.live)
     print_report(results)

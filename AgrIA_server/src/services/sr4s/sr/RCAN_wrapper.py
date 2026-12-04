@@ -10,9 +10,7 @@ from torch import nn
 
 
 def default_conv(in_channels, out_channels, kernel_size, bias=True):
-    return nn.Conv2d(
-        in_channels, out_channels, kernel_size, padding=(kernel_size // 2), bias=bias
-    )
+    return nn.Conv2d(in_channels, out_channels, kernel_size, padding=(kernel_size // 2), bias=bias)
 
 
 class Upsampler(nn.Sequential):
@@ -120,9 +118,7 @@ class RCAN(nn.Module):
         )
         modules_head = [conv(n_colors, n_feats, kernel_size)]
         modules_body = [
-            ResidualGroup(
-                conv, n_feats, kernel_size, reduction, n_resblocks=n_resblocks
-            )
+            ResidualGroup(conv, n_feats, kernel_size, reduction, n_resblocks=n_resblocks)
             for _ in range(n_resgroups)
         ]
         modules_body.append(conv(n_feats, n_feats, kernel_size))

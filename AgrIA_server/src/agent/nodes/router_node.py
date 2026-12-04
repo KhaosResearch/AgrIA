@@ -146,10 +146,7 @@ def route_with_confidence(state: AgrIAState, client, model_name: str) -> dict:
         }
 
     # Fast-Path 2: System tag check for report generation (both variants)
-    if (
-        "###DESCRIBE_SHORT_IMAGE###" in text_content
-        or "###DESCRIBE_LONG_IMAGE###" in text_content
-    ):
+    if "###DESCRIBE_SHORT_IMAGE###" in text_content or "###DESCRIBE_LONG_IMAGE###" in text_content:
         _log_routing("fast_path", "report_generator", 1.0)
         return {
             "route": "report_generator",

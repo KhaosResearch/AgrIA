@@ -18,7 +18,7 @@ def load_system_instructions(filepath):
         content (str): File content. Empty str ("") if file not found.
     """
     try:
-        with open(filepath, "r") as f:
+        with open(filepath) as f:
             content = f.read().strip()
     except FileNotFoundError:
         logger.error(f"Error: System instruction file not found at {filepath}")
@@ -33,7 +33,7 @@ def ensure_hermes_skill_registered(custom_skills_dir: str = str(CUSTOM_SKILLS_DI
 
     config = {}
     if config_path.exists():
-        with open(config_path, "r") as f:
+        with open(config_path) as f:
             config = yaml.safe_load(f) or {}
 
     skills_config = config.setdefault("skills", {})

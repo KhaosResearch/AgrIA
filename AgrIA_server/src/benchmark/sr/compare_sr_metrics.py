@@ -62,9 +62,7 @@ def compare_sr_metrics(gt_dir: str = BM_DATA_DIR, sr_dir: str = BM_SR_DIR):
                 logger.warning(f"⚠️ Missing {model_name} for timestamp {ts}")
                 continue
 
-            logger.info(
-                f"\n🚀 Benchmarking {model_name} for {os.path.basename(gt_path)} ..."
-            )
+            logger.info(f"\n🚀 Benchmarking {model_name} for {os.path.basename(gt_path)} ...")
             row = compute_metrics_for_pair(
                 gt_path, sr_path, model_name=model_name, ratio=2, auto_normalize=True
             )
@@ -97,9 +95,7 @@ def compare_sr_metrics(gt_dir: str = BM_DATA_DIR, sr_dir: str = BM_SR_DIR):
     return csv_path
 
 
-def compute_metrics_for_pair(
-    gt_path, sr_path, model_name=None, ratio=2, auto_normalize=True
-):
+def compute_metrics_for_pair(gt_path, sr_path, model_name=None, ratio=2, auto_normalize=True):
     """Compute metrics for a single GT/SR pair."""
     row = {
         "timestamp_run": datetime.now().strftime("%Y-%m-%d_%H-%M-%S"),
@@ -160,14 +156,10 @@ def compute_metrics_for_pair(
             row["Warnings"] += f"; psnr_error:{e}"
 
         try:
-            row["SSIM"] = float(
-                ssim(gt, sr_mapped, channel_axis=2, data_range=data_range)
-            )
+            row["SSIM"] = float(ssim(gt, sr_mapped, channel_axis=2, data_range=data_range))
         except Exception:  # noqa: BLE001
             try:
-                row["SSIM"] = float(
-                    ssim(gt, sr_mapped, multichannel=True, data_range=data_range)
-                )
+                row["SSIM"] = float(ssim(gt, sr_mapped, multichannel=True, data_range=data_range))
             except Exception as e2:  # noqa: BLE001
                 row["SSIM"] = np.nan
                 row["Warnings"] += f"; ssim_error:{e2}"

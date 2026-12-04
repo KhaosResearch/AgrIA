@@ -4,9 +4,7 @@ from pydantic import BaseModel, Field
 class BeneficiaryInfo(BaseModel):
     nif_cif: str | None = Field(None, description="Tax ID of applicant")
     full_name: str | None = Field(None, description="Name or company name")
-    active_farmer_status: bool | None = Field(
-        None, description="Active farmer compliance status"
-    )
+    active_farmer_status: bool | None = Field(None, description="Active farmer compliance status")
     iban: str | None = Field(None, description="Bank account number for payments")
 
 
@@ -26,27 +24,17 @@ class SIGPACParcel(BaseModel):
     declared_crop: str = Field(description="Cultivo o aprovechamiento real declarado")
     crop_variety: str | None = Field(None, description="Variedad del cultivo")
     irrigation_type: str = Field(description="Régimen de hídrico: Secano / Regadío")
-    declared_surface_ha: float = Field(
-        description="Superficie determinada/declarada en ha"
-    )
-    slope_percentage: float | None = Field(
-        None, description="Pendiente media del recinto"
-    )
+    declared_surface_ha: float = Field(description="Superficie determinada/declarada en ha")
+    slope_percentage: float | None = Field(None, description="Pendiente media del recinto")
 
 
 class EcoSchemeAssignment(BaseModel):
     practice_code: str = Field(
         description="Eco-Régimen code (e.g., P6 - Cubierta vegetal espontánea)"
     )
-    target_land_type: str = Field(
-        description="Tierras de cultivo, Cultivos leñosos, Pastos"
-    )
-    slope_tier: str | None = Field(
-        None, description="Llano, Pendiente Media, Fuerte Pendiente"
-    )
-    applied_surface_ha: float = Field(
-        description="Superficie solicitada para esta práctica"
-    )
+    target_land_type: str = Field(description="Tierras de cultivo, Cultivos leñosos, Pastos")
+    slope_tier: str | None = Field(None, description="Llano, Pendiente Media, Fuerte Pendiente")
+    applied_surface_ha: float = Field(description="Superficie solicitada para esta práctica")
 
 
 class LivestockDeclaration(BaseModel):
@@ -66,6 +54,4 @@ class CAPFullApplicationSchema(BaseModel):
     parcels: list[SIGPACParcel] = Field(default_factory=list)
     eco_schemes: list[EcoSchemeAssignment] = Field(default_factory=list)
     livestock: list[LivestockDeclaration] = Field(default_factory=list)
-    total_declared_ha: float = Field(
-        description="Superficie total computable declarada"
-    )
+    total_declared_ha: float = Field(description="Superficie total computable declarada")

@@ -71,15 +71,9 @@ def build_graph() -> StateGraph[AgrIAState]:
     model_name = LLM_MODEL_NAME
 
     # We use simple lambda wrappers to pass your custom client runtime arguments
-    builder.add_node(
-        "basic_chat", lambda state: basic_chat_node(state, client, model_name)
-    )
-    builder.add_node(
-        "app_usage", lambda state: app_usage_node(state, client, model_name)
-    )
-    builder.add_node(
-        "cap_query", lambda state: cap_query_node(state, client, model_name)
-    )
+    builder.add_node("basic_chat", lambda state: basic_chat_node(state, client, model_name))
+    builder.add_node("app_usage", lambda state: app_usage_node(state, client, model_name))
+    builder.add_node("cap_query", lambda state: cap_query_node(state, client, model_name))
     builder.add_node(
         "fallback_rejection",
         lambda state: fallback_rejection_node(state, client, model_name),

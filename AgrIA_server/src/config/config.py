@@ -5,9 +5,7 @@ from dotenv import load_dotenv
 
 from .constants import SEN2SR_SR_DIR
 
-os.environ["SEN2SR_OUTPUT_DIR"] = str(
-    SEN2SR_SR_DIR
-)  # Set ENV VAR for sen2sr_tools package
+os.environ["SEN2SR_OUTPUT_DIR"] = str(SEN2SR_SR_DIR)  # Set ENV VAR for sen2sr_tools package
 
 logger = structlog.getLogger()
 

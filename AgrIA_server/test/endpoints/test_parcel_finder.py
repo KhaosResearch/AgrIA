@@ -28,14 +28,10 @@ def find_parcel_mocks(monkeypatch):
 
     # Mock check_cadastral_data to return a valid reference by default
     mock_check_cadastral_data = MagicMock(return_value=MOCK_CADASTRAL_VALUE)
-    monkeypatch.setattr(
-        parcel_finder, "check_cadastral_data", mock_check_cadastral_data
-    )
+    monkeypatch.setattr(parcel_finder, "check_cadastral_data", mock_check_cadastral_data)
 
     # Mock get_parcel_image to return the three expected values
-    mock_get_parcel_image = MagicMock(
-        return_value=(MOCK_GEOMETRY, MOCK_METADATA, MOCK_URL)
-    )
+    mock_get_parcel_image = MagicMock(return_value=(MOCK_GEOMETRY, MOCK_METADATA, MOCK_URL))
     monkeypatch.setattr(parcel_finder, "get_parcel_image", mock_get_parcel_image)
 
     # Yield the expected success response structure for assertions
@@ -174,9 +170,7 @@ def test_load_parcel_description_scenarios(
             "The cadastral reference must have a length of 20 characters",
             # Patch check_cadastral_data to explicitly raise the expected error
             lambda *args: (_ for _ in ()).throw(
-                ValueError(
-                    "The cadastral reference must have a length of 20 characters"
-                )
+                ValueError("The cadastral reference must have a length of 20 characters")
             ),
             id="Failure_BadCadastralRef",
         ),
@@ -206,9 +200,7 @@ def test_find_parcel_scenarios(
 
     # ARRANGE: Apply special patches if required by the scenario
     if patch_cadastral_check:
-        monkeypatch.setattr(
-            parcel_finder, "check_cadastral_data", patch_cadastral_check
-        )
+        monkeypatch.setattr(parcel_finder, "check_cadastral_data", patch_cadastral_check)
 
     # Set expected success value if the test is a success case
     if expected_status == 200:
@@ -239,15 +231,9 @@ def test_find_parcel_scenarios(
     [
         pytest.param("40.400409", "-3.631434", 200, True, id="Success_CoordInZone"),
         pytest.param("-40.400409", "3.631434", 200, False, id="Success_CoordNotInZone"),
-        pytest.param(
-            "abc", "1.0", 400, "Invalid or missing coordinates", id="Failure_BadLat"
-        ),
-        pytest.param(
-            "1.0", "xyz", 400, "Invalid or missing coordinates", id="Failure_BadLng"
-        ),
-        pytest.param(
-            None, None, 400, "Invalid or missing coordinates", id="Failure_NoCoords"
-        ),
+        pytest.param("abc", "1.0", 400, "Invalid or missing coordinates", id="Failure_BadLat"),
+        pytest.param("1.0", "xyz", 400, "Invalid or missing coordinates", id="Failure_BadLng"),
+        pytest.param(None, None, 400, "Invalid or missing coordinates", id="Failure_NoCoords"),
     ],
 )
 def test_is_coord_in_zone_scenarios(
@@ -333,9 +319,7 @@ def test_uploaded_file_scenarios(
 
     # Check custom headers ONLY if the response was successfully handled by the route (status 200)
     if expected_status == 200:
-        assert (
-            response.headers["Cache-Control"] == "no-cache, no-store, must-revalidate"
-        )
+        assert response.headers["Cache-Control"] == "no-cache, no-store, must-revalidate"
         assert response.headers["Pragma"] == "no-cache"
         assert response.headers["Expires"] == "0"
 

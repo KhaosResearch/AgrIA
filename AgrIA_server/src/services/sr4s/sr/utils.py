@@ -32,9 +32,7 @@ def percentile_stretch(arr: np.ndarray, p_low=2.0, p_high=98.0) -> np.ndarray:
             band = np.nan_to_num(arr[..., i], nan=0.0, posinf=0.0, neginf=0.0)
             vmin, vmax = np.percentile(band, [p_low, p_high])
             vmax = vmax if vmax > vmin else vmin + 1e-3
-            out[..., i] = np.clip((band - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(
-                np.uint8
-            )
+            out[..., i] = np.clip((band - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(np.uint8)
         return out
     else:
         band = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
@@ -43,9 +41,7 @@ def percentile_stretch(arr: np.ndarray, p_low=2.0, p_high=98.0) -> np.ndarray:
         return np.clip((band - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(np.uint8)
 
 
-def stack_bgrn(
-    b02: BandData, b03: BandData, b04: BandData, b08: BandData
-) -> np.ndarray:
+def stack_bgrn(b02: BandData, b03: BandData, b04: BandData, b08: BandData) -> np.ndarray:
     h, w = b02.arr.shape
     out = np.zeros((h, w, 4), dtype=np.uint16)
     # Correct order: R, G, B, NIR
@@ -99,10 +95,7 @@ def make_grid(images, ncols=2, pad=4) -> np.ndarray:
     ]
     n = len(norm)
     rows = math.ceil(n / ncols)
-    grid = (
-        np.ones(((h + pad) * rows + pad, (w + pad) * ncols + pad, 3), dtype=np.uint8)
-        * 255
-    )
+    grid = np.ones(((h + pad) * rows + pad, (w + pad) * ncols + pad, 3), dtype=np.uint8) * 255
     for idx, im in enumerate(norm):
         r, c = divmod(idx, ncols)
         y, x = pad + r * (h + pad), pad + c * (w + pad)

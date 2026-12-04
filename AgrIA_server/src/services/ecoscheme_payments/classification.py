@@ -8,27 +8,18 @@ from .utils import is_valid_rate_for_coefficients
 logger = structlog.get_logger()
 
 
-def get_exclusivity_land_uses(
-    eligible_schemes_by_land_use, non_eligible_uses, parsed_data
-) -> dict:
+def get_exclusivity_land_uses(eligible_schemes_by_land_use, non_eligible_uses, parsed_data) -> dict:
     land_use_assignments = {}
 
     for land_use_code, data in parsed_data.items():
         area = data.get("area", 0.0)
-        irrigation = float(
-            data.get("irrigation_coef", 0.0)[:-1]
-        )  # Input format '00.00%'
+        irrigation = float(data.get("irrigation_coef", 0.0)[:-1])  # Input format '00.00%'
         slope = (
-            float(data.get("slope_coef")[:-1])
-            if len(data.get("slope_coef")) > 0
-            else 0.0
+            float(data.get("slope_coef")[:-1]) if len(data.get("slope_coef")) > 0 else 0.0
         )  # Input format '00.00%'
 
         # Skip non-eligible uses
-        if (
-            land_use_code in non_eligible_uses
-            or land_use_code not in eligible_schemes_by_land_use
-        ):
+        if land_use_code in non_eligible_uses or land_use_code not in eligible_schemes_by_land_use:
             land_use_assignments[land_use_code] = {
                 "id": "N/A",
                 "name": "Non-Eligible",
@@ -46,9 +37,7 @@ def get_exclusivity_land_uses(
                 scheme_subtype = scheme["subtype"]
 
                 # Check irrigation and slope coefficient for better assignment accuracy
-                if not is_valid_rate_for_coefficients(
-                    scheme_id, scheme_subtype, slope, irrigation
-                ):
+                if not is_valid_rate_for_coefficients(scheme_id, scheme_subtype, slope, irrigation):
                     continue
 
                 # Get rate details
@@ -79,9 +68,7 @@ def get_exclusivity_land_uses(
                     best_payment_per_ha = payment_per_ha_total
                     best_scheme_assignment = scheme.copy()
                     best_scheme_assignment["best_rate_type"] = rate_type
-                    best_scheme_assignment["payment_per_ha_total"] = (
-                        payment_per_ha_total
-                    )
+                    best_scheme_assignment["payment_per_ha_total"] = payment_per_ha_total
 
         # Store final best result
         if best_scheme_assignment:
@@ -105,9 +92,7 @@ def get_ecoschemes_rates_and_totals(parsed_data, land_use_assignments) -> dict:
         area = parsed_data[land_use_code]["area"]
 
         scheme_key = (
-            f"{scheme_id}_{assignment['subtype']}"
-            if scheme_id != "N/A"
-            else "Non-Eligible"
+            f"{scheme_id}_{assignment['subtype']}" if scheme_id != "N/A" else "Non-Eligible"
         )
 
         if scheme_key not in final_scheme_results:
@@ -129,9 +114,7 @@ def get_ecoschemes_rates_and_totals(parsed_data, land_use_assignments) -> dict:
                     "Total_Area_ha": Decimal("0.0"),
                     "Land_Uses": [],
                     "rates": assignment["rates"],  # Full rates dictionary
-                    "pluriannuality_applicable": assignment[
-                        "pluriannuality_applicable"
-                    ],
+                    "pluriannuality_applicable": assignment["pluriannuality_applicable"],
                     "Total_Base_Payment_Peninsular": Decimal("0.0"),
                     "Total_Base_Payment_Insular": Decimal("0.0"),
                 }

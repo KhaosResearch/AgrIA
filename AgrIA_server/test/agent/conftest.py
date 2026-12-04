@@ -95,23 +95,17 @@ La parcela identificada con referencia 26002A001000010000EQ cuenta con un área 
                     '"cap_application", "confidence": 0.9}'
                 )
             elif "ecorregímenes" in lowered and "importes" in lowered:
-                mock_response.text = (
-                    '{"intent": "ecoschemes_rates", "confidence": 0.98}'
-                )
+                mock_response.text = '{"intent": "ecoschemes_rates", "confidence": 0.98}'
             elif "ecorregímenes" in lowered or "pac" in lowered:
                 mock_response.text = '{"intent": "cap_query", "confidence": 0.95}'
             elif "sentido de la vida" in lowered:
-                mock_response.text = (
-                    '{"intent": "fallback_rejection", "confidence": 0.98}'
-                )
+                mock_response.text = '{"intent": "fallback_rejection", "confidence": 0.98}'
             else:
                 mock_response.text = '{"intent": "basic_chat", "confidence": 0.95}'
             return mock_response
 
         # 3. Default basic chat response for standard chat nodes
-        mock_response.text = (
-            "Hola! Soy AgrIA. Respuesta simulada para pruebas de integración."
-        )
+        mock_response.text = "Hola! Soy AgrIA. Respuesta simulada para pruebas de integración."
         return mock_response
 
     # Patch send_message with our dynamic wrapper

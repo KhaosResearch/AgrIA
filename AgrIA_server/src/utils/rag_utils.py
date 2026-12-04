@@ -17,9 +17,7 @@ def get_embedding_function():
     return embedding_functions.DefaultEmbeddingFunction()
 
 
-def chunk_document(
-    file_path: Path, chunk_size: int = 800, chunk_overlap: int = 150
-) -> list:
+def chunk_document(file_path: Path, chunk_size: int = 800, chunk_overlap: int = 150) -> list:
     """
     Reads a PDF or Markdown document and yields smaller, overlapping text segments.
     """
@@ -64,18 +62,12 @@ def add_documents_to_kb(collection, document_paths: list[Path]):
                 continue
 
             # Deterministic ID based on file content and index
-            chunk_id = hashlib.md5(
-                f"{file_path.name}_{idx}_{content[:30]}".encode()
-            ).hexdigest()
+            chunk_id = hashlib.md5(f"{file_path.name}_{idx}_{content[:30]}".encode()).hexdigest()
 
             raw_texts.append(content)
 
             meta = {"source_file": file_path.name, "chunk_index": idx}
-            if (
-                hasattr(chunk, "metadata")
-                and chunk.metadata
-                and "page" in chunk.metadata
-            ):
+            if hasattr(chunk, "metadata") and chunk.metadata and "page" in chunk.metadata:
                 meta["page_number"] = chunk.metadata["page"]
 
             metadatas.append(meta)
@@ -115,9 +107,7 @@ def get_or_create_knowledge_base(
 
     existing_count = collection.count()
     if existing_count > 0 and not reset_database:
-        logger.info(
-            f"💾 Found existing knowledge base with {existing_count} vector chunks."
-        )
+        logger.info(f"💾 Found existing knowledge base with {existing_count} vector chunks.")
         return collection
 
     # Auto-populate if empty

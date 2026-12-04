@@ -80,15 +80,11 @@ def _get_parcel_image_sync(
             try:
                 # Retrieve geometry from coordinates
                 lat, lng = coordinates
-                geometry, metadata = get_geometry_and_metadata_coords(
-                    "parcela", lat, lng
-                )
+                geometry, metadata = get_geometry_and_metadata_coords("parcela", lat, lng)
             except Exception as e:  # noqa: BLE001
                 logger.error(f"Error finding parcel (probably URBAN) with error: {e}")
                 logger.debug("Attempting to use coordinates only...")
-                geometry, metadata = get_geometry_and_metadata_coords(
-                    "parcela", lat, lng
-                )
+                geometry, metadata = get_geometry_and_metadata_coords("parcela", lat, lng)
 
     else:
         raise ValueError(
@@ -117,11 +113,7 @@ def _get_parcel_image_sync(
             cadastral_reference, geojson_data, list_zones_utm, year, month, bands
         )
     time1 = datetime.now() - init
-    msg1 = (
-        f"\nTIME TAKEN (SENTINEL HUB / MINIO + SR4S): {time1}"
-        if sigpac_image_url
-        else ""
-    )
+    msg1 = f"\nTIME TAKEN (SENTINEL HUB / MINIO + SR4S): {time1}" if sigpac_image_url else ""
     init2 = datetime.now()
     try:
         init2 = datetime.now()
@@ -144,9 +136,7 @@ def _get_parcel_image_sync(
 
     except Exception as e:  # noqa: BLE001
         # --- FAILOVER/BACKUP DOWNLOAD (Sentinel Hub / MinIO) ---
-        logger.error(
-            f"SEN2SR download failed: {e}. Falling back to backup method (SR4S)..."
-        )
+        logger.error(f"SEN2SR download failed: {e}. Falling back to backup method (SR4S)...")
         sigpac_image_url = download_parcel_image(
             cadastral_reference, geojson_data, list_zones_utm, year, month, bands
         )
@@ -245,23 +235,17 @@ def download_sen2sr_parcel_image(geometry, date, delta_days=15):
         raise
 
 
-def download_parcel_image(
-    cadastral_reference, geojson_data, list_zones_utm, year, month, bands
-):
+def download_parcel_image(cadastral_reference, geojson_data, list_zones_utm, year, month, bands):
     try:
         # Download image bands
         geometry = geojson_data["features"][0]["geometry"]
-        rgb_images_path = download_tile_bands(
-            list_zones_utm, year, month, bands, geometry
-        )
+        rgb_images_path = download_tile_bands(list_zones_utm, year, month, bands, geometry)
         if not rgb_images_path or len(rgb_images_path) < len(bands):
             error_message = "No images are available for the selected date range. Please choose a different date range for seleceted parcel."
             logger.error(error_message)
             abort(404, description=error_message)
 
-        __, png_paths, __ = get_rgb_parcel_image(
-            cadastral_reference, geojson_data, rgb_images_path
-        )
+        __, png_paths, __ = get_rgb_parcel_image(cadastral_reference, geojson_data, rgb_images_path)
 
         sigpac_image_name = png_paths.pop()  # there should only be one file
 
@@ -291,16 +275,10 @@ def get_rgb_parcel_image(cadastral_reference, geojson_data, rgb_images_path):
     """
     try:
         unique_formats = list(
-            {
-                f.split(".")[-1].lower()
-                for f in rgb_images_path
-                if isinstance(f, str) and "." in f
-            }
+            {f.split(".")[-1].lower() for f in rgb_images_path if isinstance(f, str) and "." in f}
         )
         if len(unique_formats) > 1:
-            raise ValueError(
-                "Unsupported format. You must upload images in one unique format."
-            )
+            raise ValueError("Unsupported format. You must upload images in one unique format.")
 
         # Crop the parcel outline using the geomatry available
         cropped_parcel_masks_paths = []
@@ -308,9 +286,7 @@ def get_rgb_parcel_image(cadastral_reference, geojson_data, rgb_images_path):
             geometry = feature["geometry"]
             geometry_id = cadastral_reference
             cropped_parcel_masks_paths.extend(
-                cut_from_geometry(
-                    geometry, unique_formats[0], rgb_images_path, geometry_id
-                )
+                cut_from_geometry(geometry, unique_formats[0], rgb_images_path, geometry_id)
             )
 
         out_dir, png_paths, rgb_tif_paths = get_rgb_composite(

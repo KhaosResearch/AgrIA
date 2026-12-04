@@ -42,7 +42,9 @@ def search(data: dict) -> dict:
 
     if comm and provi and muni and polg and parc:
         logger.info("Searching for specified parcel.")
-        base_endpoint = f"{BASE_URL}/{QUERY_URL}/recinfoparc/{provi}/{muni}/0/0/{polg}/{parc}.geojson"
+        base_endpoint = (
+            f"{BASE_URL}/{QUERY_URL}/recinfoparc/{provi}/{muni}/0/0/{polg}/{parc}.geojson"
+        )
         geometry, metadata = get_parcel_metadata_and_geometry(base_endpoint)
         return geometry, metadata
     else:

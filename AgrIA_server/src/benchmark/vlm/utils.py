@@ -14,8 +14,7 @@ def n_random_dates_between(date1: str, date2: str, n: int):
         raise ValueError("date2 must be after date1")
 
     dates = [
-        (start + timedelta(days=random.randint(0, delta))).strftime("%Y-%m-%d")
-        for _ in range(n)
+        (start + timedelta(days=random.randint(0, delta))).strftime("%Y-%m-%d") for _ in range(n)
     ]
     return dates
 

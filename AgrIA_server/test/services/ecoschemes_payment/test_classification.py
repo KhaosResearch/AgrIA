@@ -70,7 +70,5 @@ def test_ecoschemes_rates_and_totals_grouping(parsed_data_fixture, dummy_rules_d
 
     # Check Non-Eligible
     non_eligible_res = results["Non-Eligible"]  # Assuming Subtype is None
-    assert non_eligible_res["Total_Area_ha"] == Decimal(
-        "6.0193"
-    )  # FO + CA + IM + ED + ZU
+    assert non_eligible_res["Total_Area_ha"] == Decimal("6.0193")  # FO + CA + IM + ED + ZU
     assert sorted(non_eligible_res["Land_Uses"]) == ["CA", "ED", "FO", "IM", "ZU"]

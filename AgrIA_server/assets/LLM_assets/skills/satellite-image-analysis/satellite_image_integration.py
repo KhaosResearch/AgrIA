@@ -5,10 +5,10 @@ SKILL_DIR = Path(__file__).parent.resolve()
 
 
 def generate_llm_payload():
-    with open(SKILL_DIR / "analysis_results.json", "r") as f:
+    with open(SKILL_DIR / "analysis_results.json") as f:
         analysis = json.load(f)
 
-    with open(SKILL_DIR / "satellite_prompts.json", "r") as f:
+    with open(SKILL_DIR / "satellite_prompts.json") as f:
         prompts = json.load(f)
 
     # Dynamically build summary context based on analysis results

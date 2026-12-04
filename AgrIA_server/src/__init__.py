@@ -56,9 +56,7 @@ def create_app(ui_url: str = UI_URL, lifespan=lifespan) -> FastAPI:
     )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(
-        request: Request, exc: RequestValidationError
-    ):
+    async def validation_exception_handler(request: Request, exc: RequestValidationError):
         errors = exc.errors()
         first_error = errors[0] if errors else {}
         loc = first_error.get("loc", [])
@@ -66,14 +64,10 @@ def create_app(ui_url: str = UI_URL, lifespan=lifespan) -> FastAPI:
 
         # Match when 'userInput' form parameter is missing or invalid
         if field_name in ["userInput", "userMessage"]:
-            return JSONResponse(
-                status_code=400, content={"error": "No user input provided"}
-            )
+            return JSONResponse(status_code=400, content={"error": "No user input provided"})
 
         if field_name == "imageDate" or field_name == "selectedDate":
-            return JSONResponse(
-                status_code=400, content={"error": "No image date provided"}
-            )
+            return JSONResponse(status_code=400, content={"error": "No image date provided"})
 
         if field_name == "lat" or field_name == "lng":
             return JSONResponse(
@@ -81,9 +75,7 @@ def create_app(ui_url: str = UI_URL, lifespan=lifespan) -> FastAPI:
             )
 
         if field_name == "image":
-            return JSONResponse(
-                status_code=400, content={"error": "No image file provided"}
-            )
+            return JSONResponse(status_code=400, content={"error": "No image file provided"})
 
         return JSONResponse(
             status_code=400,

@@ -5,9 +5,7 @@ def test_main_calculation_output(sample_input_data_str, mocker):
     """
     End-to-end test of the main function, mocking the rule loading.
     """
-    mocker.patch(
-        "src.benchmark.vlm.constants.OG_CLASSIFICATION_FILEPATH", "dummy_path.json"
-    )
+    mocker.patch("src.benchmark.vlm.constants.OG_CLASSIFICATION_FILEPATH", "dummy_path.json")
 
     output = get_ecoscheme_payments_data(sample_input_data_str)
 
@@ -31,14 +29,9 @@ def test_main_calculation_output(sample_input_data_str, mocker):
     ) in ecoschemes_total_payments:
         # Check Detailed Payments for all ecoschemes
         payment = next(
-            p
-            for p in output["Estimated_Total_Payment"]
-            if p["Ecoscheme_ID"] == ecoscheme_id
+            p for p in output["Estimated_Total_Payment"] if p["Ecoscheme_ID"] == ecoscheme_id
         )
 
         # Peninsular (Used for Summary)
         assert payment["Peninsular"]["Total_Base_Payment_EUR"] == total_base_payment
-        assert (
-            payment["Peninsular"]["Total_with_Pluriannuality_EUR"]
-            == total_pluri_payment
-        )
+        assert payment["Peninsular"]["Total_with_Pluriannuality_EUR"] == total_pluri_payment

@@ -40,9 +40,7 @@ def test_report_flow(base_state, mock_crop_json, test_config):
 
 def test_cap_query_flow(base_state, test_config):
     """[TEST D] Verify CAP questions trigger cap_query_node."""
-    state = base_state(
-        "¿Cuáles son los ecorregímenes más adecuados para cultivos leñosos?"
-    )
+    state = base_state("¿Cuáles son los ecorregímenes más adecuados para cultivos leñosos?")
 
     result = AGRIA_GRAPH.invoke(state, config=test_config)
 

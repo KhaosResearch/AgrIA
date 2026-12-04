@@ -71,18 +71,14 @@ def download_sentinel_image(lat, lon, size, filename, evalscript):
     date_info, _ = filename.split("-")
     year, month = date_info.split("_")
     # Get a range of dates to ensure cloud-free scenes
-    date = datetime(
-        year=int(year), month=int(month), day=int(request_date.get().split("-")[-1])
-    )
+    date = datetime(year=int(year), month=int(month), day=int(request_date.get().split("-")[-1]))
     date = date if date < datetime.now() else datetime.now() - timedelta(days=1)
     delta = DELTA_DAYS
     initial_date = str((date - timedelta(days=delta)).isoformat())
     final_date = str(date.isoformat())
 
     # Retieve imagen band and save it
-    image = get_cloudless_image(
-        evalscript, bbox, width, height, config, initial_date, final_date
-    )
+    image = get_cloudless_image(evalscript, bbox, width, height, config, initial_date, final_date)
     filepath = BANDS_DIR / filename
     save_tiff(image, filepath, bbox, crs="EPSG:4326")
 
@@ -130,9 +126,7 @@ def get_cloudless_image(
                         maxcc=current_maxcc,
                     )
                 ],
-                responses=[
-                    SentinelHubRequest.output_response("default", MimeType.TIFF)
-                ],
+                responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
                 bbox=bbox,
                 size=(width, height),
                 config=config,
