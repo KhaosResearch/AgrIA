@@ -111,18 +111,22 @@ def get_or_create_knowledge_base(
         return collection
 
     # Auto-populate if empty
-    logger.info(f"🚀 Collection is empty. Ingesting PDF files from {base_files_dir}...")
+    logger.info(f"🚀 Collection is empty. Ingesting documents from {base_files_dir}...")
+    # Prefer the Markdown version of a document over its PDF when both exist
+    # (same stem): the MD is a clean, flowing-text conversion, while PDF text
+    # extraction breaks lines at the visual layout and fragments sentences
+    # across chunks. Ingesting both would also duplicate the content in the
+    # vector store and waste top-k retrieval slots on near-identical chunks.
+    md_stems = {p.stem for p in base_files_dir.glob("*.md")}
     files_to_ingest = (
-        list(base_files_dir.glob("*.pdf"))
+        [p for p in base_files_dir.glob("*.pdf") if p.stem not in md_stems]
         + list(base_files_dir.glob("*.md"))
         + list(base_files_dir.glob("*.txt"))
         + list(base_files_dir.glob("*.json"))
     )
-    # if not files_to_ingest or len(files_to_ingest) < 1:
-    # logger.info("No PDF files found. Searching for MD and TXT files...")
-    # files_to_ingest = list(base_files_dir.glob("*.md")) + list(
-    #     base_files_dir.glob("*.txt")
-    # )
+    skipped = sorted(p.name for p in base_files_dir.glob("*.pdf") if p.stem in md_stems)
+    if skipped:
+        logger.info(f"📄 Skipping PDFs that have a Markdown twin: {skipped}")
     add_documents_to_kb(collection, files_to_ingest)
 
     return collection

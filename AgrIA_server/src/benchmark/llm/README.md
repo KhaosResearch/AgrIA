@@ -23,6 +23,42 @@ Shared plumbing lives in `common.py`: the `MODEL_REGISTRY`, the LLM/judge
 clients, result saving, and cost accounting (`PRICING`, `cost_for_usage`,
 `percentile`).
 
+## How much of the data is real?
+
+> **Read this before citing any number.** Most of the evaluation datasets are
+> **synthetic or generated programmatically**, not hand-curated by real
+> farmers. Concretely:
+>
+> | Layer | Dataset | Real or synthetic? |
+> |-------|---------|--------------------|
+> | **Slots** | 100 cases | **100% synthetic** — generated from the `CAP_SLOTS.json` schema (deterministic ground truth via the production `normalise_slots`). No real farmer phrasings yet. |
+> | **Router** | 34 cases | **Mixed** — CI seed cases + synthetic phrasings. The `clarify` class has 8 (still small). |
+> | **RAG** | 30 questions over a 3-document corpus | **Corpus is 100% real** (3 regulatory documents, each with `.md` + `.pdf`); the questions are curated. |
+> | **Report** | 24 parcels + 1 example | **Generated programmatically** from real SIGPAC data (not hand-curated). |
+>
+> The metrics therefore measure model capability over *synthetic
+> distributions*, not real farmer traffic. A hand-curated set (or an LLM
+> answering as a user, see TODO) is needed before the numbers are treated as
+> representative of production traffic.
+
+### RAG: Markdown over PDF
+
+When a document exists as both `.md` and `.pdf` (same stem), the knowledge
+base ingests **only the Markdown** version. The MD is a clean, flowing-text
+conversion; PDF text extraction breaks lines at the visual layout and
+fragments sentences across chunks, and ingesting both would duplicate the
+content in the vector store and waste top-k retrieval slots on near-identical
+chunks. See `get_or_create_knowledge_base` in `src/utils/rag_utils.py`.
+
+### Report: numeric faithfulness & Spanish number formats
+
+`numeric_precision` checks that every number the report cites exists in the
+source JSON. The number extractor (`extract_numbers` in `common.py`)
+understands the **Spanish thousands separator** (`5.668,94` → `5668.94`) as
+well as the plain decimal comma / point (`45,7` / `45.7`). Without this, a
+correct total written in Spanish format was split into two spurious figures
+and counted as unfaithful, artificially depressing the metric.
+
 ## Run (from `AgrIA_server`)
 
 ### 1. Configure the LLM endpoint
@@ -41,12 +77,12 @@ LLM_BASE_URL=http://localhost:11434/v1        # LLM default
 # LLM_BASE_URL=http://localhost:8080/v1       # llama.cpp server example
 
 LLM_API_KEY=my-secret-api-key                  # LLM ignores this; vLLM may need "EMPTY"
-LLM_MODEL_NAME=Qwen3.6-35B-A3B                 # Default model for the agent
+LLM_MODEL_NAME=Qwen4-35B-A3B                 # Default model for the agent
 
 # Optional: point the judge at a different (stronger) model
 JUDGE_BASE_URL=http://localhost:11434/v1
 JUDGE_API_KEY=my-secret-api-key
-# JUDGE_MODEL_NAME=Qwen3.6-35B-A3B             # Override judge model (else uses LLM_MODEL_NAME)
+# JUDGE_MODEL_NAME=Qwen4-35B-A3B             # Override judge model (else uses LLM_MODEL_NAME)
 ```
 
 **Key points:**
@@ -69,7 +105,7 @@ uv run python -m src.benchmark.llm.rag.eval_rag
 
 # Judge calibration: Cohen's κ against the gold set
 #   --silver MODEL: use MODEL as the "gold" rater (for pre-human-label validation)
-uv run python -m src.benchmark.llm.rag.judge_calibration --silver Qwen3.6-35B-A3B
+uv run python -m src.benchmark.llm.rag.judge_calibration --silver Qwen4-35B-A3B
 
 # Slot guard: per-slot F1 on CAP form fields
 uv run python -m src.benchmark.llm.slots.eval_slot_guard
@@ -197,6 +233,24 @@ exist in the source JSON (no hallucinated hectares, rates or totals).
 
 ## TODO / data needs
 
+- [ ] **Real farmer phrasings (all layers).** Most datasets are synthetic
+      (see "How much of the data is real?"). The highest-value next step is a
+      hand-curated set per layer. For **Slots** specifically, a cheap way to
+      bootstrap realistic phrasings is to have one of the local models answer
+      *as a farmer* (paraphrases, corrections, typos, mixed languages) given
+      the pending slot, then human-check the output — turning the synthetic
+      generator into a semi-real one.
+- [ ] **Re-ingest the RAG knowledge base.** The Markdown-over-PDF change in
+      `rag_utils.py` only takes effect on a fresh ingestion. Run with
+      `reset_database=True` (or delete the ChromaDB collection) so the PDF
+      twins are dropped and the `.md` versions are the only chunks.
+- [ ] **Re-run the Report benchmark** to confirm `numeric_precision` rises now
+      that the Spanish thousands separator is parsed correctly (the previous
+      ~0.40 was a lower bound inflated by the regex bug).
+- [ ] **Run the full 30-question RAG set** (the last run only scored 10).
+- [ ] **Report latency (~55 s p50)** is not viable for interactive use:
+      consider a smaller/faster model for report generation, streaming, or a
+      slimmer source JSON.
 - [ ] **Sharpen the gold set for κ** — `judge_gold_set.jsonl` now has **39 rows**
       (18 correct / 21 incorrect). The original 36 rows skew *blatant* (wrong
       number/date, or hallucination when the context says "no menciona"), which

@@ -143,11 +143,36 @@ def run_case_answer(node_state: dict, client, model_name: str) -> str:
     return str(message.content)
 
 
+def _mean_or_nan(series: Any, name: str) -> float:
+    """Mean of a RAGAS metric column, ignoring per-sample judge failures.
+
+    RAGAS returns ``NaN`` for a sample when the LLM judge produces an
+    unparseable verdict (a transient provider glitch, not a signal about the
+    system). A plain ``.mean()`` would propagate that single ``NaN`` to the
+    whole metric and hide the real number, so we drop the failed samples and
+    log how many there were. Returns ``float("nan")`` only when *every* sample
+    failed (nothing to average).
+    """
+    valid = series.dropna()
+    n_failed = int(series.isna().sum())
+    if n_failed:
+        logger.warning(
+            "ragas_metric_judge_failures",
+            metric=name,
+            n_failed=n_failed,
+            n_total=int(len(series)),
+        )
+    if valid.empty:
+        return float("nan")
+    return float(valid.mean())
+
+
 def retrieval_metrics(
     cases: list[dict[str, Any]],
     retrieved: list[list[str]],
     retrieved_files: list[list[str]],
     reference_contexts: list[list[str]],
+    judge_model: str | None = None,
 ) -> dict[str, Any]:
     """RAGAS context metrics + hit-rate / MRR.
 
@@ -166,7 +191,7 @@ def retrieval_metrics(
         for i, case in enumerate(cases)
     ]
     dataset = EvaluationDataset(samples=samples)
-    judge = LangchainLLMWrapper(make_judge_client())
+    judge = LangchainLLMWrapper(make_judge_client(judge_model))
     result = evaluate(
         dataset,
         metrics=[ContextPrecision(), ContextRecall()],
@@ -190,8 +215,8 @@ def retrieval_metrics(
             hit_rate += 1.0
             mrr += 1.0 / rank
     return {
-        "context_precision": float(summary["context_precision"].mean()),
-        "context_recall": float(summary["context_recall"].mean()),
+        "context_precision": _mean_or_nan(summary["context_precision"], "context_precision"),
+        "context_recall": _mean_or_nan(summary["context_recall"], "context_recall"),
         "hit_rate_at_k": hit_rate / n_scored if n_scored else 0.0,
         "mrr": mrr / n_scored if n_scored else 0.0,
         "k": TOP_K,
@@ -204,6 +229,7 @@ def generation_metrics(
     cases: list[dict[str, Any]],
     retrieved: list[list[str]],
     answers: list[str],
+    judge_model: str | None = None,
 ) -> dict[str, Any]:
     """RAGAS LLM-as-judge metrics over the real node answers."""
     samples = [
@@ -216,7 +242,7 @@ def generation_metrics(
         for i, case in enumerate(cases)
     ]
     dataset = EvaluationDataset(samples=samples)
-    judge = LangchainLLMWrapper(make_judge_client())
+    judge = LangchainLLMWrapper(make_judge_client(judge_model))
     emb = make_judge_embeddings()
     result = evaluate(
         dataset,
@@ -235,9 +261,9 @@ def generation_metrics(
     )
     summary = result.to_pandas()
     return {
-        "faithfulness": float(summary["faithfulness"].mean()),
-        "answer_relevancy": float(summary["answer_relevancy"].mean()),
-        "answer_correctness": float(summary["answer_correctness"].mean()),
+        "faithfulness": _mean_or_nan(summary["faithfulness"], "faithfulness"),
+        "answer_relevancy": _mean_or_nan(summary["answer_relevancy"], "answer_relevancy"),
+        "answer_correctness": _mean_or_nan(summary["answer_correctness"], "answer_correctness"),
         "n_cases": len(cases),
     }
 
@@ -247,6 +273,7 @@ def evaluate_model(
     cases: list[dict[str, Any]],
     out_dir: Path,
     retrieval_only: bool = False,
+    judge_model: str | None = None,
 ) -> dict[str, Any]:
     """Run the full pipeline for one model and persist every artefact."""
     from ....agent.nodes.cap_query_node import cap_query_node  # noqa: F401  (import check)
@@ -296,10 +323,14 @@ def evaluate_model(
 
     summary: dict[str, Any] = {
         "model": model_name,
-        "retrieval": retrieval_metrics(cases, retrieved, retrieved_files, reference_contexts),
+        "retrieval": retrieval_metrics(
+            cases, retrieved, retrieved_files, reference_contexts, judge_model=judge_model
+        ),
     }
     if not retrieval_only:
-        summary["generation"] = generation_metrics(cases, retrieved, answers)
+        summary["generation"] = generation_metrics(
+            cases, retrieved, answers, judge_model=judge_model
+        )
 
     save_json(out_dir / "metrics.json", {**run_metadata(), **summary})
     return summary
@@ -314,6 +345,11 @@ def parse_args() -> argparse.Namespace:
         "--retrieval-only",
         action="store_true",
         help="Skip the LLM answer + generation metrics (cheap retrieval check)",
+    )
+    parser.add_argument(
+        "--judge-model",
+        default=None,
+        help="Model used as the LLM judge (default: LLM_MODEL_NAME from .env)",
     )
     parser.add_argument("--set", type=Path, default=EVAL_SET_PATH)
     return parser.parse_args()
@@ -336,7 +372,9 @@ def main() -> int:
     overall: dict[str, Any] = {}
     for model in models:
         out_dir = results_dir_for(f"rag_{model}")
-        summary = evaluate_model(model, cases, out_dir, retrieval_only=args.retrieval_only)
+        summary = evaluate_model(
+            model, cases, out_dir, retrieval_only=args.retrieval_only, judge_model=args.judge_model
+        )
         overall[model] = summary
         print(f"\n=== {model} ===")
         print(json.dumps(summary, ensure_ascii=False, indent=2))

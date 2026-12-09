@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import time
 from pathlib import Path
@@ -45,6 +44,7 @@ from langchain_core.messages import HumanMessage
 
 from ..common import (
     MODEL_REGISTRY,
+    extract_numbers,
     make_client,
     results_dir_for,
     run_metadata,
@@ -103,15 +103,14 @@ def _key_facts(source: dict) -> dict[str, float]:
 
 
 def _extract_report_numbers(text: str) -> list[float]:
-    """All numbers in the generated Markdown (European comma handled)."""
-    raw = re.findall(r"\d+(?:[.,]\d+)?", text.replace("\u00a0", " "))
-    out: list[float] = []
-    for r in raw:
-        try:
-            out.append(float(r.replace(",", ".")))
-        except ValueError:
-            continue
-    return out
+    """All numbers in the generated Markdown.
+
+    Delegates to :func:`extract_numbers` (``common.py``), which understands the
+    Spanish thousands separator (``5.668,94`` -> ``5668.94``) as well as the
+    plain decimal comma / point. Non-breaking spaces are normalised first so a
+    number split across an nbsp is still read as one figure.
+    """
+    return extract_numbers(text.replace("\u00a0", " "))
 
 
 def _is_faithful(value: float, source_numbers: list[float]) -> bool:

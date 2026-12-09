@@ -82,6 +82,17 @@ def _mock_router(case: dict, state: AgrIAState) -> dict:
 def _emulate_classifier(case: dict, text: str) -> dict:
     """Keyword-based stand-in for the LLM classifier (INTENT.md decision tree)."""
     t = text.lower()
+    # 0. Ambiguous: a genuinely ambiguous message is below the confidence
+    # threshold regardless of any keyword it happens to contain, so this is
+    # checked *before* the keyword rules (a real classifier would not commit
+    # to a label here either).
+    if case.get("ambiguous"):
+        return {
+            "next_node": "clarify",
+            "intents": [],
+            "confidence": 0.4,
+            "reason": "emulated: ambiguous",
+        }
     # Order matters: check the most specific categories first, mirroring the
     # INTENT.md decision tree. A rates question that also mentions "solicitud"
     # is multi-intent (rates primary, application secondary).
@@ -239,14 +250,6 @@ def _emulate_classifier(case: dict, text: str) -> dict:
             "intents": ["fallback_rejection"],
             "confidence": 0.95,
             "reason": "emulated: off-topic",
-        }
-    # 8. Ambiguous: below confidence threshold -> clarify
-    if case.get("ambiguous"):
-        return {
-            "next_node": "clarify",
-            "intents": [],
-            "confidence": 0.4,
-            "reason": "emulated: ambiguous",
         }
     # 9. Default
     return {

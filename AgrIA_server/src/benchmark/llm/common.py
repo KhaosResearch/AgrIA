@@ -30,7 +30,7 @@ logger = structlog.get_logger(__name__)
 #
 # Keep this list in sync with the endpoint's ``/v1/models`` output.
 MODEL_REGISTRY: list[str] = [
-    "Qwen3.6-35B-A3B",  # default model
+    "Qwen4-35B-A3B",  # default model
     "Hermes-4.3-36B",
     "Qwen3.8-27B",
 ]
@@ -188,19 +188,75 @@ def extract_json_object(text: str) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-def extract_numbers(text: str) -> list[float]:
-    """All numbers in a text, ES and EN decimal formats (``45,7`` / ``45.7``).
+def _parse_number(token: str) -> float | None:
+    """Parse one numeric token in any of the decimal/thousands conventions.
 
-    Used by the report harness to pull every figure the model wrote down so it
-    can be checked against the source JSON.
+    Handles the Spanish thousands separator (``5.668,94`` -> ``5668.94``), the
+    plain decimal comma (``45,7``), the plain decimal point (``45.7``) and bare
+    integers. Returns ``None`` when the token is not a usable number.
+
+    The ambiguous cases (a lone ``.`` or ``,`` that could be a thousands or a
+    decimal separator) are disambiguated by the *fraction length*: real
+    Spanish monetary figures use at most two decimal places, so a dot followed
+    by 3+ digits is read as thousands (``5.668`` -> ``5668``) while a short
+    fraction is a decimal (``7.0703`` -> ``7.0703``).
     """
-    pattern = r"\d+(?:[.,]\d+)?"
+    token = token.strip()
+    if not token:
+        return None
+    has_dot, has_comma = "." in token, "," in token
+    if has_dot and has_comma:
+        # Both separators present: the one that appears last is the decimal
+        # separator (ES ``5.668,94`` and EN ``5,668.94`` both work).
+        if token.rfind(",") > token.rfind("."):
+            token = token.replace(".", "").replace(",", ".")
+        else:
+            token = token.replace(",", "")
+    elif has_comma:
+        # A comma is the decimal separator (``45,7``) unless it groups digits
+        # in 3s with no short fraction (``1,234``), which is an integer.
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", token):
+            token = token.replace(",", "")
+        else:
+            token = token.replace(",", ".")
+    elif has_dot:
+        # A lone dot: thousands when it groups 3s and the remainder (if any)
+        # is a short fraction (``5.668`` -> 5668, ``1.234.567,89`` handled
+        # above); otherwise a decimal point (``7.0703`` -> 7.0703).
+        if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:\.\d{1,2})?", token):
+            token = token.replace(".", "")
+    try:
+        return float(token)
+    except ValueError:
+        return None
+
+
+# Matches a number in any of the decimal/thousands conventions. The thousands
+# alternatives use a negative lookahead so the grouping is only read as
+# thousands when it is followed by the end of the number or a short (<=2 digit)
+# decimal fraction — this keeps a long plain decimal such as ``7.0703`` from
+# being misread as ``7.070`` + ``3``. The plain decimal form is the fallback.
+# Alternatives are ordered so the thousands forms win.
+_NUMBER_PATTERN = re.compile(
+    r"\d{1,3}(?:\.\d{3})+(?=[,\D]|$)(?:,\d{1,2})?"  # ES: 5.668,94 / 5.668 (not 7.0703)
+    r"|\d{1,3}(?:,\d{3})+(?=[.\D]|$)(?:\.\d{1,2})?"  # EN: 5,668.94 / 5,668
+    r"|\d+(?:[.,]\d+)?"  # plain: 45,7 / 45.7 / 45 / 7.0703
+)
+
+
+def extract_numbers(text: str) -> list[float]:
+    """All numbers in a text, ES and EN decimal/thousands formats.
+
+    Understands the Spanish thousands separator (``5.668,94`` -> ``5668.94``)
+    as well as the plain decimal comma / point (``45,7`` / ``45.7``). Used by
+    the report harness to pull every figure the model wrote down so it can be
+    checked against the source JSON.
+    """
     out: list[float] = []
-    for match in re.findall(pattern, text or ""):
-        try:
-            out.append(float(match.replace(",", ".")))
-        except ValueError:
-            continue
+    for match in _NUMBER_PATTERN.findall(text or ""):
+        value = _parse_number(match)
+        if value is not None:
+            out.append(value)
     return out
 
 
@@ -225,7 +281,7 @@ def timed(fn):
 # can state "X $ per 1k turns" in familiar terms. Edit to match the
 # hardware/electricity cost you actually attribute to the endpoint.
 PRICING: dict[str, dict[str, float]] = {
-    "Qwen3.6-35B-A3B": {"input": 0.50, "output": 1.50},
+    "Qwen4-35B-A3B": {"input": 0.50, "output": 1.50},
     "Hermes-4.3-36B": {"input": 0.50, "output": 1.50},
     "Qwen3.8-27B": {"input": 0.50, "output": 1.50},
 }

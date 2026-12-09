@@ -26,5 +26,11 @@
   {"id": "llm_form_status_1", "message": "¿Qué llevo rellenado hasta ahora?", "expected": "cap_form_status"},
   {"id": "llm_form_status_2", "message": "Muéstrame el estado de mi solicitud", "expected": "cap_form_status"},
   {"id": "llm_ambiguous_1", "message": "¿Qué hay que hacer con la parcela?", "ambiguous": true, "expected": "clarify"},
-  {"id": "llm_ambiguous_2", "message": "necesito ayuda", "ambiguous": true, "expected": "clarify"}
+  {"id": "llm_ambiguous_2", "message": "necesito ayuda", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_3", "message": "¿Y eso cuánto me sale y cómo lo pongo en la solicitud?", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_4", "message": "¿Puedo hacerlo en mi parcela o me lo van a rechazar?", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_5", "message": "el de los árboles, ¿vale para cobrar?", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_6", "message": "¿me ayudas con lo de la ayuda y con el papeleo?", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_7", "message": "¿y si lo declaro a medias?", "ambiguous": true, "expected": "clarify"},
+  {"id": "llm_ambiguous_8", "message": "¿eso es obligatorio o solo si quiero?", "ambiguous": true, "expected": "clarify"}
 ]

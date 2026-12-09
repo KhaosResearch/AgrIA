@@ -160,13 +160,17 @@ def generate_synthetic_cases(n: int, seed: int = 42) -> list[dict[str, Any]]:
             expected_cls = "answer" if expected_slots else "missing_information"
             pending = f"AWAITING_SLOT:{slot}"
         elif kind < 0.75:
-            # Multi-slot message (two values at once).
+            # Multi-slot message (two values at once). The farmer supplies at
+            # least one valid field, so the guard's correct verdict is
+            # ``answer`` (the workflow advances and collects what was given),
+            # exactly as for the single-slot case above. It only counts as
+            # ``missing_information`` when neither value survives the schema.
             s1, s2 = rng.sample(slot_names, 2)
             v1 = rng.choice(SYNTHETIC_VALUES.get(s1, ["a"]))
             v2 = rng.choice(SYNTHETIC_VALUES.get(s2, ["b"]))
             message = f"{_slot_label(s1)}: {v1}, y el {_slot_label(s2)} es {v2}"
             expected_slots = normalise_slots({s1: v1, s2: v2})
-            expected_cls = "missing_information"
+            expected_cls = "answer" if expected_slots else "missing_information"
             pending = f"AWAITING_SLOT:{s1}"
         else:
             # Noise: non-form message while a slot is pending.
