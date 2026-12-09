@@ -136,7 +136,7 @@ results/
 
 ### 4. Notebook tutorial
 
-`notebooks/benchmark_tutorial.ipynb` walks through the full pipeline with
+`notebooks/agent_benchmark_tutorial.ipynb` walks through the full pipeline with
 mock data (no LLM calls needed) and shows how to:
 - Load the results from a real run.
 - Plot the threshold curve and calibration diagram.
