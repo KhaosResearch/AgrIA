@@ -256,8 +256,8 @@
       "getSuggestionButtonTitle": "Obtener una sugerencia de la respuesta.",
       "detailedImageDescription": "Descripción detallada de imagen.",
       "capHint": "Puedes preguntarme sobre ecorregímenes, normas de la PAC, o pedirme que te ayude a rellenar tu solicitud de ayuda.",
-      "rellenarSolicitudButton": "Rellenar solicitud",
-      "rellenarSolicitudButtonTitle": "Pide ayuda para rellenar tu solicitud de ayudas de Ecorregímenes.",
+      "rellenarSolicitudButton": "Enviar datos para la solicitud",
+      "rellenarSolicitudButtonTitle": "Envía los datos de tu parcela (uso del suelo y superficie) para pedir ayuda con tu solicitud de ecorregímenes.",
       "showFormButton": "Mi solicitud",
       "showFormButtonTitle": "Ver el estado de tu solicitud de ayuda.",
       "pauseFormButton": "Pausar",
@@ -316,7 +316,9 @@
       "suggestion-error": "Fallo al obtener sugerencia:",
       "suggestion-success": "¡Sugerencia obtenida con éxito!",
       "send-form-land-uses-error": "Error al enviar los datos del formulario:",
-      "form-invalid-values": "Hay valores inválidos en el formulario. Revisa las superficies (≥ 0) y los porcentajes (0-100)."
+      "form-invalid-values": "Hay valores inválidos en el formulario. Revisa las superficies (≥ 0) y los porcentajes (0-100).",
+      "form-no-rows": "Añade al menos una fila en el formulario antes de enviar los datos.",
+      "form-incomplete-rows": "Cada fila del formulario debe tener uso del suelo y superficie. Revisa las filas incompletas."
     },
     "chat-assistant": {
       "assistant-error": "Fallo al intentar consguir una respuesta:\n"

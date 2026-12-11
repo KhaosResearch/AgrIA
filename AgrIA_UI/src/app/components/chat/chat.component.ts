@@ -327,10 +327,9 @@ export class ChatComponent {
     }
 
     const lang = this.translateService.currentLang;
+    // Bubble label mirrors the (single) button label.
     const display =
-      lang === 'es'
-        ? 'Rellenar solicitud'
-        : 'Fill in application';
+      lang === 'es' ? 'Enviar datos para la solicitud' : 'Send data for the application';
 
     // Final guard: ask the parcel-form component whether any field holds an
     // unparseable or out-of-range value. The form clamps on every change,
@@ -338,6 +337,22 @@ export class ChatComponent {
     // ngModelChange handler.
     if (this.parcelForm?.hasInvalidValues()) {
       this.notificationService.showNotification('chat.form-invalid-values', '', 'error', 8000);
+      return;
+    }
+
+    // Guard: the form must hold at least one row before sending.
+    if (this.parcelFormValues.length === 0) {
+      this.notificationService.showNotification('chat.form-no-rows', '', 'error', 8000);
+      return;
+    }
+
+    // Guard: every row must declare a land use AND a surface. The assist node
+    // cannot work with rows missing either of them.
+    const incompleteRow = this.parcelFormValues.some(
+      row => (row.uso_sigpac ?? '').trim() === '' || row.superficie_admisible === null
+    );
+    if (incompleteRow) {
+      this.notificationService.showNotification('chat.form-incomplete-rows', '', 'error', 8000);
       return;
     }
 

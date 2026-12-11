@@ -254,8 +254,8 @@
       "getSuggestionButtonTitle": "Get a suggested prompt from the reply.",
       "detailedImageDescription": "Detailed image description.",
       "capHint": "You can ask me about eco-schemes, CAP rules, or ask me to help you fill in your aid application.",
-      "rellenarSolicitudButton": "Fill in application",
-      "rellenarSolicitudButtonTitle": "Get help filling in your Eco-scheme aid application.",
+      "rellenarSolicitudButton": "Send data for the application",
+      "rellenarSolicitudButtonTitle": "Send your parcel data (land use and surface) to get help with your Eco-scheme aid application.",
       "showFormButton": "My application",
       "showFormButtonTitle": "View the status of your aid application.",
       "pauseFormButton": "Pause",
@@ -312,7 +312,9 @@
         "suggestion-error": "Error when getting suggestion:",
         "suggestion-success": "Suggestion loaded successfully!",
         "send-form-land-uses-error": "Error sending form data:",
-        "form-invalid-values": "There are invalid values in the form. Check surfaces (≥ 0) and percentages (0-100)."
+        "form-invalid-values": "There are invalid values in the form. Check surfaces (≥ 0) and percentages (0-100).",
+        "form-no-rows": "Add at least one row in the form before sending the data.",
+        "form-incomplete-rows": "Every form row must have a land use and a surface. Please check the incomplete rows."
       },
       "chat-assistant": {
         "assistant-error": "Error while getting a response:\n"
