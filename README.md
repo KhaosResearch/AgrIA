@@ -31,7 +31,7 @@
 
 </p>
 
-AgrIA (Agricultural Image Assistant) is an **integrated image analysis and intelligent chat tool that specializes in agricultural satellite image classification**. Designed to assist farmers and landowners, AgrIA facilitates crop valuation and provides a report that helps them **qualify for various European Union eco-scheme aids within the framework of the Common Agricultural Policy (CAP).** It is currently only applicalbe to Spain's national territory and fields, but allows modification to adapt to other EU member states.
+AgrIA (Agricultural Image Assistant) is an **integrated image analysis and intelligent chat tool that specializes in agricultural satellite image classification**. Designed to assist farmers and landowners, AgrIA facilitates crop valuation and provides a report that helps them **qualify for various European Union eco-scheme aids within the framework of the Common Agricultural Policy (CAP).** It is currently only applicable to Spain's national territory and fields, but allows modification to adapt to other EU member states.
 
 It leverages an Angular-based frontend and a FastAPI Python server logic along with access to Google's Gemini LLM provided an API key and a Super-Resolution module for improved image visualization.
 
@@ -70,7 +70,7 @@ You can easily deploy AgrIA by installing **[Docker](https://docs.docker.com/get
 cd AgrIA
 docker compose up --build
 ```
-Be advised, given the specialized Machine Learning dependencies (Pytorch), the first time building the backend might might make the process take considerable time, depending on processing power (10+ minutes). On the other hand, no other additional installation is required this way. This is ideal for those users that want to deploy and use AgrIA
+Be advised, given the specialized Machine Learning dependencies (Pytorch), the first time the backend is built it may make the process take considerable time, depending on processing power (10+ minutes). On the other hand, no other additional installation is required this way. This is ideal for those users that want to deploy and use AgrIA.
 
 ### Option 2: Cloning and running the project (Dev mode)
 Alternatively, you can clone/download the repository files and follow these instructions to run AgrIA while still having access to the code. Ideal for developers.
@@ -98,10 +98,10 @@ Everything should be up and running at `http://localhost:4200`, which is the def
 ## 🔧 AgrIA's pipeline:
 In order to find the parcel, users have 3 options:
 - **Use Cadastral data:** Only the cadastrals code is required. AgrIA will retrieve the parcel's image and metadata with crop info.
-- **Use Location data:** Fill out the address input fields (provinde, municipality, etc...) and Agria will automatically fetch the necessary data.
+- **Use Location data:** Fill out the address input fields (province, municipality, etc...) and AgrIA will automatically fetch the necessary data.
 - **Use Geographical data:** Whether the user clicks on their parcel and uses the coordinates or draws the outlines on the map, AgrIA will return the image, but **it will automatically get the crop classification data only for the Spanish territory. The user must manually draw the parcel in the map and fill out crop information for other countries via the form** before retrieving the parcel's image.
 
-The following diagram details AgrIA`s parcel finding pipeline when both image and metadata are returned.:
+The following diagram details AgrIA's parcel finding pipeline when both image and metadata are returned.:
 
 <img src="./docs/assets/img/AgrIA_diagram.png" alt="AgrIA's process Diagram" style="display: block; margin-left: auto; margin-right: auto;">
 
@@ -111,10 +111,10 @@ The following diagram details AgrIA`s parcel finding pipeline when both image an
 
 2. These two parameters are passed to the `sigpac_tools` API:
     - The API finds the parcel and gets the GeoJSON geometry and its metadata.
-    - The geometry is used to locate the parcel and dowload the Sentinel tiles available for the selected date.
-    - The metadata contains the SIGPAC crop classification that is formatted into a prompt recognisible for the AgrIA LLM.
+    - The geometry is used to locate the parcel and download the Sentinel tiles available for the selected date.
+    - The metadata contains the SIGPAC crop classification that is formatted into a prompt recognisable for the AgrIA LLM.
 
-3. A crop containing the parcel geometry is made out of the downloaded Sentinel tiles and the SEN2SR implementation uses the model to upscale it to a better resolution (10m/px --> 2.5m/px). See examples:
+3. A crop image containing the parcel geometry is made out of the downloaded Sentinel tiles and the SEN2SR implementation uses the model to upscale it to a better resolution (10m/px --> 2.5m/px). See examples:
 
 <center>
 
@@ -122,19 +122,19 @@ The following diagram details AgrIA`s parcel finding pipeline when both image an
 
 </center>
 
-4. Both the formatted SIGPAC crop classification and the super-resolved image are passed to the backend. Using the Hybrid JSON-CLM approach, the server classifies the land uses into Ecoschemes and generates a JSOn with all of the relevant informatio. This JSON is then passed to the model.
+4. Both the formatted SIGPAC crop classification and the super-resolved image are passed to the backend. Using the Hybrid JSON-CLM approach, the server classifies the land uses into Ecoschemes and generates a JSON with all of the relevant information. This JSON is then passed to the model.
     - The model leverages the provided text info with the visual data.
     - The model uses its context documents and system instructions to provide the output in a human-readable format.
 
 5. All of the SIGPAC info, super-resolved image and prompt output is then passed to the *Chat* view, where the user can see the final result.
-    - Users may also interact with follow-up propmts in the same conversation.
+    - Users may also interact with follow-up prompts in the same conversation.
     - Thanks to the context documents on CAP, the Chat is ready for any related topic discussion.
 
 #### Land use manual input (Rest of the world)
 The process is the same, only more manual input is required:
 - User needs to draw the state/parcel's limits on the map and indicate the land uses (SIGPAC format) using the SIGPAC Classification form.
-- After finding  the parcel and the super-resolved cropped image and land use information are confirmed, all data will be sent to the Chat Assistant to assess the parcel.
-- **NOTE: AgrIA will apply rates from the latest Spain's CAP Strategic Plan**. User's will need to provide new data to the Chat in order for AgrIA to update the rates accordingly.
+- After the parcel is found and the super-resolved cropped image and land use information are confirmed, all data is sent to the Chat Assistant to assess the parcel.
+- **NOTE: AgrIA will apply rates from the latest Spain's CAP Strategic Plan**. Users will need to provide new data to the Chat in order for AgrIA to update the rates accordingly.
 
 ## 🤖 AgrIA Agentic Workflow (LangGraph Engine)
 
