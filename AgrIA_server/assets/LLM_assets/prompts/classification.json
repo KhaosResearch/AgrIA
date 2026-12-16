@@ -1,4 +1,14 @@
 {
+  "provenance": {
+    "description": "Eco-scheme rates (EUR/ha), financial thresholds (ha) and payment tiers (Peninsular/Insular, Tier 1/Tier 2) for the CAP 2023-2027 eco-schemes (P1-P7).",
+    "origin": "Manually curated from the rate table(s) in the CAP eco-schemes regulatory document (PDF). Hand-built schema created to simplify extraction of eco-scheme subsidy figures for payment calculation; rates are not auto-extracted from any source.",
+    "cite_as": "AgrIA classification.json — curated CAP 2023-2027 eco-scheme rates schema (see origin)",
+    "related_documents": [
+      "assets/LLM_assets/context/files/230306_pmf4-ecorregimenes_v4.pdf",
+      "assets/LLM_assets/context/files/220930_nota_aclaratoria_aplicacion_eco_regimenes.pdf"
+    ],
+    "language_blocks": ["EN", "ES"]
+  },
   "EN": [
     {
       "Ecoscheme": "P1 - Extensive Grazing (Humid Pastures)",
