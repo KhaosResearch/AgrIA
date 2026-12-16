@@ -130,8 +130,12 @@ export class ChatComponent {
       return {
         uso_sigpac: uso.uso_sigpac,
         superficie_admisible: uso.superficie_admisible ?? null,
-        coef_regadio: qMatch?.coef_regadio ?? null,
-        pendiente_media: qMatch?.pendiente_media ?? null,
+        // Manual (out-of-Spain) parcels carry their coefficients in the usos
+        // row itself (the finder drawer collects them); SIGPAC parcels carry
+        // them in the matching query entry. Prefer the query match and fall
+        // back to the row so manually entered values pre-fill the chat form.
+        coef_regadio: qMatch?.coef_regadio ?? uso.coef_regadio ?? null,
+        pendiente_media: qMatch?.pendiente_media ?? uso.pendiente_media ?? null,
       };
     });
   }

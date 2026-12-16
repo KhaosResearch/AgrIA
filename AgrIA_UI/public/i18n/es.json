@@ -208,7 +208,8 @@
       "title": "Cultivos seleccionados",
       "header1": "Tipo SIGPAC",
       "header2": "Superficie (ha)",
-      "header3": "Coef. Regadío (%)"
+      "header3": "Coef. Regadío (%)",
+      "header4": "Pendiente (%)"
     },
     "button": {
       "send": "Buscar Parcela",

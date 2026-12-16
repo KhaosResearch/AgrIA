@@ -113,6 +113,7 @@
                   <th>{{ 'parcelDrawer.sigpac-table.header1' | translate }}</th>
                   <th>{{ 'parcelDrawer.sigpac-table.header2' | translate }}</th>
                   <th>{{ 'parcelDrawer.sigpac-table.header3' | translate }}</th>
+                  <th>{{ 'parcelDrawer.sigpac-table.header4' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,6 +137,15 @@
                         [(ngModel)]="item.irrigation"
                         [name]="'irrigation-' + item.classification.class"
                         (ngModelChange)="item.irrigation = item.irrigation ?? 0" />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        class="table-input"
+                        [(ngModel)]="item.slope"
+                        [name]="'slope-' + item.classification.class" />
                     </td>
                   </tr>
                 }

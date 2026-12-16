@@ -419,6 +419,7 @@ export class ParcelDrawerComponent {
         classification: clickedItem,
         surface: null,
         irrigation: null,
+        slope: null,
       });
     } else {
       this.selectedClassifications.splice(index, 1);
@@ -469,6 +470,17 @@ export class ParcelDrawerComponent {
             dn_superficie: Number(String(classification.surface).replace(',', '.')),
             uso_sigpac: `${item.class}-${item.name}`,
             superficie_admisible: Number(String(classification.surface).replace(',', '.')),
+            // Manual (out-of-Spain) parcels: carry irrigation + slope in the row
+            // so the backend (which forwards this JSON verbatim) and the chat
+            // form pre-fill receive them. Null when not filled in.
+            coef_regadio:
+              classification.irrigation != null
+                ? Number(String(classification.irrigation).replace(',', '.'))
+                : null,
+            pendiente_media:
+              classification.slope != null
+                ? Number(String(classification.slope).replace(',', '.'))
+                : null,
           });
         }
       }

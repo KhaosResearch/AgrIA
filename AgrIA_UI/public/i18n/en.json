@@ -208,7 +208,8 @@
       "title": "Selected Crops",
       "header1": "SIGPAC Type",
       "header2": "Surface (ha)",
-      "header3": "Irrigation Coef. (%)"
+      "header3": "Irrigation Coef. (%)",
+      "header4": "Slope (%)"
     },
     "button": {
       "send": "Find Parcel",
