@@ -26,6 +26,11 @@ llm_formatted_out/
 # Test fixtures are JSON but must be tracked
 !AgrIA_server/test/agent/router_eval_set.json
 
+# VLM few-shot examples: benchmark definition data; run artifacts
+# (classif_out/, in_out/, prompt_list.json, caches) stay local/regenerable
+!AgrIA_server/src/benchmark/vlm/response_examples/
+!AgrIA_server/src/benchmark/vlm/response_examples/**
+
 # Custom
 misc/
 
