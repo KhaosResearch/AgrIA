@@ -41,12 +41,19 @@ import sen2sr_tools.utils as _s2u_utils  # noqa: E402
 if not getattr(_s2u_utils.save_png, "_agr_ia_natural_png", False):
     _orig_save_png = _s2u_utils.save_png
 
-    def _natural_save_png(arr, path, enhance_contrast=True, contrast_factor=1.5,
-                          apply_gamma_correction=False, gamma=None,
-                          transparent_nodata=True):
+    def _natural_save_png(
+        arr,
+        path,
+        enhance_contrast=True,
+        contrast_factor=1.5,
+        apply_gamma_correction=False,
+        gamma=None,
+        transparent_nodata=True,
+    ):
         """save_png with gamma 1.3 and contrast capped at 1.15 for natural parcel PNGs."""
         return _orig_save_png(
-            arr, path,
+            arr,
+            path,
             enhance_contrast=enhance_contrast,
             contrast_factor=min(contrast_factor, 1.15),
             apply_gamma_correction=True,

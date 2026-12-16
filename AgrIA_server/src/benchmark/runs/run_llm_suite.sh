@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AgrIA LLM benchmark suite runner: runs the 5 LLM harnesses sequentially
-# against the production endpoint configured in the repo-root .env
-# (Qwen4-35B-A3B via the LiteLLM proxy). Each harness writes its own
+# against the production endpoint configured in the repo-root .env.
+# Each harness writes its own
 # timestamped dir under src/benchmark/llm/results/; this runner keeps logs,
 # exit codes and durations under src/benchmark/runs/<UTC ts>/.
 set -u

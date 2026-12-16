@@ -28,8 +28,9 @@ class BandData:
 NATURAL_GAMMA = 1.3
 
 
-def percentile_stretch(arr: np.ndarray, p_low=2.0, p_high=98.0,
-                       gamma: float | None = NATURAL_GAMMA) -> np.ndarray:
+def percentile_stretch(
+    arr: np.ndarray, p_low=2.0, p_high=98.0, gamma: float | None = NATURAL_GAMMA
+) -> np.ndarray:
     arr = arr.astype(np.float32)
     if arr.ndim == 3:
         out = np.zeros(arr.shape, dtype=np.float32)
