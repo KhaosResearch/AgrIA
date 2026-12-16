@@ -30,9 +30,9 @@ logger = structlog.get_logger(__name__)
 #
 # Keep this list in sync with the endpoint's ``/v1/models`` output.
 MODEL_REGISTRY: list[str] = [
-    "Qwen4-35B-A3B",  # default model
-    "Hermes-4.3-36B",
-    "Qwen3.8-27B",
+    "Qwen4-35B-A3B",  # default model; ONLY chat model accessible with our key
+    "Hermes-4.3-36B",  # 403 key_model_access_denied with our key
+    "Qwen3.8-27B",  # 403 key_model_access_denied with our key
 ]
 
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -40,8 +40,12 @@ RESULTS_DIR = Path(__file__).parent / "results"
 # The judge model used by RAGAS LLM-as-judge metrics. Defaults to the
 # production model (cheap, local); override with ``--judge-model`` when an
 # independent judge is wanted for the paper (e.g. a stronger local model or a
-# hosted one via JUDGE_BASE_URL / JUDGE_API_KEY env vars).
-DEFAULT_JUDGE_MODEL = LLM_MODEL_NAME
+# hosted one via JUDGE_BASE_URL / JUDGE_API_KEY env vars). Falls back to the
+# first registry model when LLM_MODEL_NAME is unset so the type stays ``str``.
+#
+# NOTE: the default judge shares weights with the evaluated model (self-judge)
+# because LiteLLM exposes no other chat model for our key — declared limitation.
+DEFAULT_JUDGE_MODEL: str = LLM_MODEL_NAME or "Qwen4-35B-A3B"
 
 
 # ---------------------------------------------------------------------------
@@ -68,16 +72,19 @@ def make_judge_client(model_name: str | None = None, temperature: float = 0.0) -
 
     By default reuses the local endpoint and the production model. Set
     ``JUDGE_BASE_URL`` / ``JUDGE_API_KEY`` to point the judge at a different
-    (independent) endpoint.
+    (independent) endpoint, or ``JUDGE_MODEL`` to pick a different judge model
+    on the same endpoint (e.g. a non-production model from MODEL_REGISTRY so
+    the judge is not the model being evaluated).
     """
     import os
 
     base_url = os.environ.get("JUDGE_BASE_URL") or LLM_BASE_URL
     api_key = os.environ.get("JUDGE_API_KEY") or LLM_API_KEY
+    judge_model = model_name or os.environ.get("JUDGE_MODEL") or DEFAULT_JUDGE_MODEL
     return ChatOpenAI(
         base_url=base_url,
         api_key=api_key,
-        model=model_name or DEFAULT_JUDGE_MODEL,
+        model=judge_model,
         temperature=temperature,
         max_retries=2,
     )
@@ -88,10 +95,49 @@ def make_judge_embeddings() -> Any:
     AnswerCorrectness).
 
     RAGAS requires a ``BaseRagasEmbeddings`` object (with async ``aembed_documents``).
-    We wrap the same ONNX all-MiniLM-L6-v2 model that the production ChromaDB
-    collection uses, so no external API key or heavy dependency is needed.
+    Default: the same ONNX all-MiniLM-L6-v2 model that the production ChromaDB
+    collection uses — no external API key, but English-biased (weak on Spanish
+    eval sets, which drags AnswerRelevancy down). Set ``EMBEDDINGS_MODEL``
+    (e.g. ``bge-m3``) to use multilingual embeddings from the OpenAI-compatible
+    endpoint instead; ``EMBEDDINGS_BASE_URL`` / ``EMBEDDINGS_API_KEY`` override
+    the endpoint/key when the judge lives elsewhere.
     """
     import asyncio
+    import os
+
+    emb_model = os.environ.get("EMBEDDINGS_MODEL")
+    if emb_model:
+        from langchain_openai import OpenAIEmbeddings
+        from ragas.embeddings.base import BaseRagasEmbeddings
+        from ragas.run_config import RunConfig
+
+        class _EndpointRagasEmbeddings(BaseRagasEmbeddings):
+            """RAGAS-compatible embeddings backed by the endpoint's model."""
+
+            def __init__(self) -> None:
+                super().__init__()
+                self.run_config = RunConfig()
+                self._fn = OpenAIEmbeddings(
+                    base_url=os.environ.get("EMBEDDINGS_BASE_URL") or LLM_BASE_URL,
+                    api_key=os.environ.get("EMBEDDINGS_API_KEY") or LLM_API_KEY,
+                    model=emb_model,
+                )
+
+            def embed_documents(self, texts: list[str]) -> list[list[float]]:
+                return self._fn.embed_documents(texts)
+
+            def embed_query(self, text: str) -> list[float]:
+                return self._fn.embed_query(text)
+
+            async def aembed_documents(self, texts: list[str]) -> list[list[float]]:
+                loop = asyncio.get_event_loop()
+                return await loop.run_in_executor(None, self._fn.embed_documents, texts)
+
+            async def aembed_query(self, text: str) -> list[float]:
+                loop = asyncio.get_event_loop()
+                return await loop.run_in_executor(None, self._fn.embed_query, text)
+
+        return _EndpointRagasEmbeddings()
 
     from chromadb.utils import embedding_functions
     from ragas.embeddings.base import BaseRagasEmbeddings
