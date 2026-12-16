@@ -11,7 +11,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .benchmark.sr.constants import BM_DATA_DIR, BM_RES_DIR
 from .config.constants import BASE_GEOJSON_PATH, KML_FILE_URL, KML_FILENAME, TEMP_DIR
 from .config.env_config import UI_URL
 from .endpoints.chat import router as chat_router
@@ -86,10 +85,8 @@ def create_app(ui_url: str = UI_URL, lifespan=lifespan) -> FastAPI:
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
-    # Reset temp and benchmark dirs
+    # Reset temp dir (BM dirs are cleaned by benchmark drivers, not here).
     reset_dir(TEMP_DIR)
-    reset_dir(BM_DATA_DIR)
-    reset_dir(BM_RES_DIR)
 
     # Register Routers (Equivalent to Blueprints)
     app.include_router(chat_router)
