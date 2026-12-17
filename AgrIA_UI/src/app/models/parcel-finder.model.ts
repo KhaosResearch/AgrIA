@@ -63,4 +63,6 @@ export interface IUsosSigpac {
   dn_superficie: number;
   superficie_admisible: number;
   uso_sigpac: string;
+  coef_regadio?: number | null;
+  pendiente_media?: number | null;
 }

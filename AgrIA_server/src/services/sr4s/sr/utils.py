@@ -24,21 +24,32 @@ class BandData:
     height: int
 
 
-def percentile_stretch(arr: np.ndarray, p_low=2.0, p_high=98.0) -> np.ndarray:
+# Gamma lift for natural-looking parcel PNGs (render path only; TIFs unaffected).
+NATURAL_GAMMA = 1.3
+
+
+def percentile_stretch(
+    arr: np.ndarray, p_low=2.0, p_high=98.0, gamma: float | None = NATURAL_GAMMA
+) -> np.ndarray:
     arr = arr.astype(np.float32)
     if arr.ndim == 3:
-        out = np.zeros(arr.shape, dtype=np.uint8)
+        out = np.zeros(arr.shape, dtype=np.float32)
         for i in range(arr.shape[-1]):
             band = np.nan_to_num(arr[..., i], nan=0.0, posinf=0.0, neginf=0.0)
             vmin, vmax = np.percentile(band, [p_low, p_high])
             vmax = vmax if vmax > vmin else vmin + 1e-3
-            out[..., i] = np.clip((band - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(np.uint8)
-        return out
+            out[..., i] = np.clip((band - vmin) / (vmax - vmin), 0, 1)
+        if gamma is not None:
+            out = np.clip(out.astype(np.float64) ** (1.0 / gamma), 0, 1)
+        return (out * 255.0).astype(np.uint8)
     else:
         band = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
         vmin, vmax = np.percentile(band, [p_low, p_high])
         vmax = vmax if vmax > vmin else vmin + 1e-3
-        return np.clip((band - vmin) / (vmax - vmin) * 255.0, 0, 255).astype(np.uint8)
+        out = np.clip((band - vmin) / (vmax - vmin), 0, 1)
+        if gamma is not None:
+            out = np.clip(out.astype(np.float64) ** (1.0 / gamma), 0, 1)
+        return (out * 255.0).astype(np.uint8)
 
 
 def stack_bgrn(b02: BandData, b03: BandData, b04: BandData, b08: BandData) -> np.ndarray:

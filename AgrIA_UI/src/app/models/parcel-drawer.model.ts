@@ -21,4 +21,5 @@ export interface ISelectedCrop {
   classification: ICropClassification;
   surface: number | null;
   irrigation: number | null;
+  slope: number | null;
 }

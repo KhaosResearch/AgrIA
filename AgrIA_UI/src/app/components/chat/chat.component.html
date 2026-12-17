@@ -72,6 +72,12 @@
         </div>
       </div>
     </div>
+    <details class="parcel-form-section">
+      <summary class="parcel-form-summary">{{ 'parcelForm.title' | translate }}</summary>
+      <app-parcel-form
+        [landUses]="parcelData?.land_uses ?? []"
+        (formChange)="onParcelFormChange($event)" />
+    </details>
     <p class="cap-actions-title">{{ 'chat.chatInput.capActionsTitle' | translate }}</p>
     <div class="cap-actions-row">
       <button
@@ -81,11 +87,5 @@
         {{ 'chat.chatInput.rellenarSolicitudButton' | translate }}
       </button>
     </div>
-    <details class="parcel-form-section">
-      <summary class="parcel-form-summary">{{ 'parcelForm.title' | translate }}</summary>
-      <app-parcel-form
-        [landUses]="parcelData?.land_uses ?? []"
-        (formChange)="onParcelFormChange($event)" />
-    </details>
   </div>
 </div>

@@ -68,6 +68,20 @@ dev = [
 sen2sr-tools = { git = "https://github.com/KhaosResearch/sen2sr-tools.git", rev = "dev" }
 sigpac-tools = { git = "https://github.com/KhaosResearch/sigpac-tools.git", rev = "dev" }
 
+[tool.pytest.ini_options]
+# Test layout: unit/integration tests live in `test/` at the server root.
+# `pythonpath` mirrors the CI env var (PYTHONPATH=.) so `import src...`
+# works both locally and in the pipeline without extra setup.
+testpaths = ["test"]
+pythonpath = ["."]
+addopts = "--disable-warnings"
+filterwarnings = [
+    # Third-party deprecations (pydantic v1-style config, etc.) are out of our
+    # control; keep the test output focused on real failures.
+    "ignore::DeprecationWarning",
+    "ignore::pydantic.warnings.PydanticDeprecatedSince20",
+]
+
 [tool.ruff]
 # Ruff configuration: essential rules only (no arbitrary style).
 # Detects real errors (syntax, undefined variables, unused imports, performance)

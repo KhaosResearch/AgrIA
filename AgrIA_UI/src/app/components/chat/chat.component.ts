@@ -130,8 +130,12 @@ export class ChatComponent {
       return {
         uso_sigpac: uso.uso_sigpac,
         superficie_admisible: uso.superficie_admisible ?? null,
-        coef_regadio: qMatch?.coef_regadio ?? null,
-        pendiente_media: qMatch?.pendiente_media ?? null,
+        // Manual (out-of-Spain) parcels carry their coefficients in the usos
+        // row itself (the finder drawer collects them); SIGPAC parcels carry
+        // them in the matching query entry. Prefer the query match and fall
+        // back to the row so manually entered values pre-fill the chat form.
+        coef_regadio: qMatch?.coef_regadio ?? uso.coef_regadio ?? null,
+        pendiente_media: qMatch?.pendiente_media ?? uso.pendiente_media ?? null,
       };
     });
   }
@@ -327,10 +331,9 @@ export class ChatComponent {
     }
 
     const lang = this.translateService.currentLang;
+    // Bubble label mirrors the (single) button label.
     const display =
-      lang === 'es'
-        ? 'Rellenar solicitud'
-        : 'Fill in application';
+      lang === 'es' ? 'Enviar datos para la solicitud' : 'Send data for the application';
 
     // Final guard: ask the parcel-form component whether any field holds an
     // unparseable or out-of-range value. The form clamps on every change,
@@ -338,6 +341,22 @@ export class ChatComponent {
     // ngModelChange handler.
     if (this.parcelForm?.hasInvalidValues()) {
       this.notificationService.showNotification('chat.form-invalid-values', '', 'error', 8000);
+      return;
+    }
+
+    // Guard: the form must hold at least one row before sending.
+    if (this.parcelFormValues.length === 0) {
+      this.notificationService.showNotification('chat.form-no-rows', '', 'error', 8000);
+      return;
+    }
+
+    // Guard: every row must declare a land use AND a surface. The assist node
+    // cannot work with rows missing either of them.
+    const incompleteRow = this.parcelFormValues.some(
+      row => (row.uso_sigpac ?? '').trim() === '' || row.superficie_admisible === null
+    );
+    if (incompleteRow) {
+      this.notificationService.showNotification('chat.form-incomplete-rows', '', 'error', 8000);
       return;
     }
 

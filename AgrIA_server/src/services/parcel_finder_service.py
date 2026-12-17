@@ -13,7 +13,6 @@ from sigpac_tools.find import find_from_cadastral_registry
 from sigpac_tools.locate import get_geometry_and_metadata_coords
 
 from ..benchmark.sr.compare_sr_metrics import compare_sr_metrics
-from ..benchmark.sr.constants import BM_DATA_DIR, BM_RES_DIR
 from ..config.constants import (
     GET_SR_BENCHMARK,
     RESOLUTION,
@@ -28,12 +27,43 @@ from ..utils.parcel_finder_utils import (
     get_rgb_composite,
     get_tiles_polygons,
     polygon_pixel_size,
-    reset_dir,
     shape,
 )
 from .sr4s.im.get_image_bands import request_date
 
 logger = structlog.get_logger()
+
+# Monkeypatch sen2sr_tools.save_png for natural-looking parcel PNGs (render path
+# only; TIFs and metrics untouched). sen2sr_tools is a venv package, so the patch
+# lives at the production boundary — same pattern as the x10000 scale fix.
+import sen2sr_tools.utils as _s2u_utils  # noqa: E402
+
+if not getattr(_s2u_utils.save_png, "_agr_ia_natural_png", False):
+    _orig_save_png = _s2u_utils.save_png
+
+    def _natural_save_png(
+        arr,
+        path,
+        enhance_contrast=True,
+        contrast_factor=1.5,
+        apply_gamma_correction=False,
+        gamma=None,
+        transparent_nodata=True,
+    ):
+        """save_png with gamma 1.3 and contrast capped at 1.15 for natural parcel PNGs."""
+        return _orig_save_png(
+            arr,
+            path,
+            enhance_contrast=enhance_contrast,
+            contrast_factor=min(contrast_factor, 1.15),
+            apply_gamma_correction=True,
+            gamma=1.3,
+            transparent_nodata=transparent_nodata,
+        )
+
+    _natural_save_png._agr_ia_natural_png = True
+    _s2u_utils.save_png = _natural_save_png
+    logger.info("natural_png patch: save_png -> gamma 1.3, contrast <= 1.15 (TIFs untouched)")
 
 
 def _get_parcel_image_sync(
@@ -107,8 +137,6 @@ def _get_parcel_image_sync(
         geojson_data, gdf = get_geojson_data(geometry, metadata)
         zones_utm = get_tiles_polygons(gdf)
         list_zones_utm = list(zones_utm)
-        reset_dir(BM_DATA_DIR)
-        reset_dir(BM_RES_DIR)
         sigpac_image_url = download_parcel_image(
             cadastral_reference, geojson_data, list_zones_utm, year, month, bands
         )
@@ -212,6 +240,20 @@ def download_sen2sr_parcel_image(geometry, date, delta_days=15):
 
             def patched_download(*args, **kwargs):
                 cube_data, sample_date = orig_func(*args, **kwargs)
+                # The cube now arrives as 0-1 reflectance, but sen2sr_tools 1.0.0
+                # expects DN x10000; rescale so the model input isn't 10^4x darker.
+                # Idempotent: skipped once the cube max exceeds 1.5.
+                try:
+                    arr = (
+                        cube_data.compute().to_numpy()
+                        if hasattr(cube_data, "compute")
+                        else np.asarray(cube_data)
+                    )
+                    if float(np.nanmax(arr)) <= 1.5:
+                        cube_data = cube_data * 10000
+                        logger.debug("cubo_scale_restored_x10000")
+                except Exception:  # noqa: BLE001
+                    logger.debug("cubo_scale_probe_failed")
                 # If sample_date is wrapped in a NumPy array or object, flatten it to a clean string
                 if isinstance(sample_date, (np.ndarray, np.datetime64)) or not hasattr(
                     sample_date, "split"

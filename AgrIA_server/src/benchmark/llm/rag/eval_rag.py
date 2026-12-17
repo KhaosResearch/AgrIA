@@ -65,6 +65,7 @@ from ragas.metrics import (
     ContextRecall,
     Faithfulness,
 )
+from ragas.run_config import RunConfig
 
 from ....utils.rag_utils import get_or_create_knowledge_base
 from ..common import (
@@ -82,6 +83,11 @@ logger = structlog.get_logger(__name__)
 
 EVAL_SET_PATH = Path(__file__).parent / "rag_eval_set.jsonl"
 TOP_K = 20  # same as production cap_query_node
+# Judge-call tuning: the endpoint serves a single chat model, and the ragas
+# defaults (max_workers=16, timeout=180 s) fast-fail most judge calls on the
+# huge context_precision prompts (25/30 NaN in the 2026-12-15 runs). Measured
+# with 8 workers / 600 s / 2 retries: 0/30 failures (cp_repro2, 684 s).
+JUDGE_RUN_CONFIG = RunConfig(max_workers=8, timeout=600, max_retries=2)
 
 
 def load_eval_set(path: Path = EVAL_SET_PATH) -> list[dict[str, Any]]:
@@ -197,6 +203,7 @@ def retrieval_metrics(
         metrics=[ContextPrecision(), ContextRecall()],
         llm=judge,
         show_progress=False,
+        run_config=JUDGE_RUN_CONFIG,
     )
     summary = result.to_pandas()
 
@@ -258,6 +265,7 @@ def generation_metrics(
         llm=judge,
         embeddings=emb,
         show_progress=False,
+        run_config=JUDGE_RUN_CONFIG,
     )
     summary = result.to_pandas()
     return {
